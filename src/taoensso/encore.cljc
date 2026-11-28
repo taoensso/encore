@@ -419,9 +419,10 @@
      (if (:ns &env)
        `(cljs.core/binding ~bindings ~@body)
        (let [;; Avoids unnecessary runtime map construction
-             bindings-map ; #{<var-form> <val-form>}
-             (reduce-kv (fn [m k v] (assoc m `(var ~k) v))
-               {} (apply hash-map bindings))]
+             bindings-map ; {<var-form> <val-form>}, ordered
+             (apply array-map
+               (mapcat (fn [[k v]] [`(var ~k) v])
+                 (apply array-map bindings)))] ; Throws on odd count
          `(let [] ; Nb for frame
             (push-thread-bindings ~bindings-map)
             (try ~@body (finally (pop-thread-bindings))))))))
