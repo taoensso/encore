@@ -2592,7 +2592,7 @@
      (defn now-dt   "Returns current system instant as `js/Date`."                    [] (js/Date.))
      (defn now-udt  "Returns current system insant as milliseconds since Unix epoch." [] (js/Date.now))
      (def  now-nano "Returns current value of best-resolution time source as nanoseconds."
-       (if-let [perf (oget js-?window "performance")
+       (if-let [perf (when (exists? js/performance) js/performance) ; Incl. Node
                 pf   (or
                        (oget perf "now")   (oget perf "mozNow") (oget perf "webkitNow")
                        (oget perf "msNow") (oget perf "oNow"))]
