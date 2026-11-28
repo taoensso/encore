@@ -2282,6 +2282,10 @@
     (is (false? (timers/timer-pending? ts nil)))
     (is (nil?   (timers/timer-cancel   ts nil)))
     #?(:cljs (is (truss/throws? (ts 2147483648 (fn []))) "Exceeds `js/setTimeout` max"))
+    #?(:clj
+       (do
+         (ts (int 1) 60000 (fn []))
+         (is (true? (timers/timer-cancel ts (long 1))) "Clojure id equality")))
     (doseq [id [false :id]]
       (let [old-cancel (ts id 60000 (fn []))
             new-cancel (ts id 60000 (fn []))]

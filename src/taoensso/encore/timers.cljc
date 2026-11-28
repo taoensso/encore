@@ -26,6 +26,12 @@
      clojure.lang.IFn (invoke    [_] (f))))
 
 #?(:clj
+   (deftype ^:no-doc TaskId [id] ; Clojure equality for Java map key
+     Object
+     (hashCode [_] (hash id))
+     (equals   [_ other] (and (instance? TaskId other) (= id (.-id ^TaskId other))))))
+
+#?(:clj
    (defn ^:no-doc timer-service
      "Returns a lightweight timer service inspired by http-kit's timer code.
      Uses a single task thread that'll auto start+stop as needed.
@@ -145,17 +151,18 @@
           (timer-cancel   [_ id]
             (when (some? id)
               (locking pq ; Atomic unpublish + cancel
-                (when-let [^TimerTask task (.remove by-id id)]
+                (when-let [^TimerTask task (.remove by-id (TaskId. id))]
                   (cancel-task! task eager-cancel?)))))
           (timer-pending? [_ id]
-            (if-let [^TimerTask task (when (some? id) (.get by-id id))]
+            (if-let [^TimerTask task (when (some? id) (.get by-id (TaskId. id)))]
               (let [^java.util.concurrent.atomic.AtomicBoolean done? (.-done? task)]
                 (false? (.get done?)))
               false))
 
           (timer-call-after [self msecs f] (timer-call-after self nil msecs f))
           (timer-call-after [_ id msecs f]
-            (let [ab:done? (java.util.concurrent.atomic.AtomicBoolean. false)
+            (let [id       (when (some? id) (TaskId. id))
+                  ab:done? (java.util.concurrent.atomic.AtomicBoolean. false)
                   task (TimerTask. (+ (now-msecs) (max 0 (long msecs))) id f ab:done?)]
 
               (locking pq
