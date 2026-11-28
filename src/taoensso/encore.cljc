@@ -1671,10 +1671,10 @@
 (defn into-all "Like `into` but supports multiple \"from\"s."
   ([to from       ] (into to from))
   ([to from & more]
-   (persistent!
-     (reduce (fn [acc in] (reduce conj! acc in))
-       (transient to)
-       (cons from more)))))
+   (let [froms (cons from more)]
+     (if (editable? to)
+       (p! to (reduce (fn [acc in] (reduce conj! acc in)) (transient to) froms))
+       (do    (reduce (fn [acc in] (reduce conj  acc in))            to  froms))))))
 
 (def ^:private ^:const min-transient-card 11) ; Account for transient overhead
 #?(:clj

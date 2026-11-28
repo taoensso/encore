@@ -325,6 +325,10 @@
            (enc/repeatedly-into v 16 (fn [] 1))
            (enc/top-into        v 16 (range 32))]))))
 
+(deftest _into-all
+  (is (=       (enc/into-all (sorted-set) [2] [1]) #{1 2})     "Non-editable `to`")
+  (is (= (meta (enc/into-all ^:m []       [1] [2])) {:m true}) "Keeps metadata"))
+
 #?(:cljs
    (deftest _oset-in
      (let [o (enc/oset-in nil [:a :b] 1)]
