@@ -6777,7 +6777,7 @@
          :clj
          (let [tt (proxy [java.util.TimerTask] []
                     (run [] (truss/catching (f))))]
-           (.schedule timer tt (long msecs))))))
+           (.schedule timer tt (max 0 (long msecs)))))))
 
   (defonce default-timeout-impl_
     "Simple one-timeout timeout implementation provided by platform timer.
