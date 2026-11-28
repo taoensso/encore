@@ -2982,6 +2982,13 @@
      [(is (= (sigs/stop-handlers! []) nil))
       #?(:clj (is (truss/throws? (sigs/wrap-handler :hid1 (fn [_]) nil {:async {:drain-msecs "100"}})) "Invalid `:drain-msecs`"))
       #?(:clj
+         (let [c  (enc/counter)
+               wh (sigs/wrap-handler :hid1 (fn ([_]) ([] (c))) nil nil)]
+           (.interrupt (Thread/currentThread))
+           [(is (truss/throws? InterruptedException (wh)))
+            (is (= @c 1) "Finalizer runs despite interrupted stop")
+            (do (Thread/interrupted) :ensure-cleared)]))
+      #?(:clj
          (is (enc/submap? (sigs/stop-handlers! [(with-meta (fn []) {:handler-id :hid1, :wrapped-handler-fn ex1!})])
                {:hid1 {:error ex1}})
            "Unexpected stop error doesn't block"))

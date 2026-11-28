@@ -685,32 +685,35 @@
                      :clj
                      (when runner (runner)))
 
+                  finalize! ; Give hander-fn opportunity to finalize, etc.
+                  (fn []
+                    (truss/try*
+                      (handler-fn)
+                      {:okay :stopped}
+
+                      ;; Note that Cljs doesn't enforce runtime arity.
+                      ;; ((fn f1 [x])) will actually trigger (f1 nil), so it's best for
+                      ;; handlers to always include both (0, 1) arities.
+
+                      ;; Nb also swallows arity errors thrown within a [] arity. Can't
+                      ;; reliably distinguish, e.g. (fn ([] (h)) ([x] (h x))) for unary h.
+                      #?(:clj (catch clojure.lang.ArityException _ {:okay :stopped}))
+                      (catch :all t
+                        (when error-fn* (error-fn* nil t))
+                        {:error t})))
+
                   drained? ; Block <= `:drain-msecs` to finish handling current signals
                   #?(:cljs nil
                      :clj
                      (when drained_
-                       (boolean
-                         (if-let [drain-msecs (get-in dispatch-opts [:async :drain-msecs])]
-                           (deref drained_ drain-msecs nil)
-                           (deref drained_)))))
+                       (try
+                         (boolean
+                           (if-let [drain-msecs (get-in dispatch-opts [:async :drain-msecs])]
+                             (deref drained_ drain-msecs nil)
+                             (deref drained_)))
+                         (catch InterruptedException t (finalize!) (throw t)))))]
 
-                  handler-result
-                  (truss/try*
-                    (handler-fn) ; Give hander-fn opportunity to finalize, etc.
-                    {:okay :stopped}
-
-                    ;; Note that Cljs doesn't enforce runtime arity.
-                    ;; ((fn f1 [x])) will actually trigger (f1 nil), so it's best for
-                    ;; handlers to always include both (0, 1) arities.
-
-                    ;; Nb also swallows arity errors thrown within a [] arity. Can't
-                    ;; reliably distinguish, e.g. (fn ([] (h)) ([x] (h x))) for unary h.
-                    #?(:clj (catch clojure.lang.ArityException _ {:okay :stopped}))
-                    (catch :all t
-                      (when error-fn* (error-fn* nil t))
-                      {:error t}))]
-
-              (enc/assoc-some handler-result :drained? drained?))))
+              (enc/assoc-some (finalize!) :drained? drained?))))
 
         ssb (when track-stats? (stats/summary-stats-buffered-fast 1e5 nil))
 
