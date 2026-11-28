@@ -6119,13 +6119,15 @@
                init-fn
                (fn []
                  (let [hook
-                       (shutdown-hook-add!
-                         (fn []
-                           (when auto-stop? (stop-accepting!))
-                           ;; Optionally block JVM shutdown to complete pending requests
-                           (if-let [^long msecs drain-msecs]
-                             (when (pos?  msecs) (deref (drained-fn) msecs nil))
-                             (do                 (deref (drained-fn))))))]
+                       (try
+                         (shutdown-hook-add!
+                           (fn []
+                             (when auto-stop? (stop-accepting!))
+                             ;; Optionally block JVM shutdown to complete pending requests
+                             (if-let [^long msecs drain-msecs]
+                               (when (pos?  msecs) (deref (drained-fn) msecs nil))
+                               (do                 (deref (drained-fn))))))
+                         (catch IllegalStateException _))] ; JVM shutdown already underway
                    (reset! shutdown-hook_ hook)
                    ;; Stop may race delayed initialization.
                    (when (and (stopped?_) (drained?))
