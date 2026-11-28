@@ -1738,6 +1738,12 @@
          (is (=  (r) nil))
          (is (= @a  "bound") "Runner binding conveyance")])
 
+      (let [r (enc/runner {:mode :blocking})
+            p (promise)]
+        (r (fn [] (.interrupt (Thread/currentThread))))
+        (r (fn [] (p :ran)))
+        (is (= (deref p 1000 ::timeout) :ran) "Worker survives interrupt"))
+
       (let [r (enc/runner {:mode :dropping, :buffer-size 4})] (dotimes [_ 4] (r (fn [] (Thread/sleep 250)))) (is (= (deref (r) 250  ::timeout) ::timeout)))
       (let [r (enc/runner {:mode :dropping, :buffer-size 4})] (dotimes [_ 4] (r (fn [] (Thread/sleep 250)))) (is (= (deref (r) 2500 ::timeout) :drained)))
 

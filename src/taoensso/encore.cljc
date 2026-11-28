@@ -6135,7 +6135,9 @@
                    (let [wfn
                          (fn a-worker-fn []
                            (loop []
-                             (if-let [f (.poll abq 200 java.util.concurrent.TimeUnit/MILLISECONDS)]
+                             (if-let [f (try
+                                          (.poll abq 200 java.util.concurrent.TimeUnit/MILLISECONDS)
+                                          (catch InterruptedException _))] ; Left by previous f, etc.
                                (do
                                  (truss/try*
                                    (f)
