@@ -5162,6 +5162,7 @@
    (deftype Counter [^java.util.concurrent.atomic.AtomicLong n_]
      clojure.lang.IDeref (deref [_] (.get n_))
      clojure.lang.IFn
+     (applyTo [this args] (clojure.lang.AFn/applyToHelper this args))
      (invoke [_    ] (.getAndIncrement n_))
      (invoke [_ add] (.getAndAdd       n_ (long add)))
      (invoke [_ action n]
@@ -5233,7 +5234,8 @@
 #?(:clj
    (deftype RollingCounter [^long msecs ts_ n-skip_ lock]
      clojure.lang.IFn
-     (invoke [this]
+     (applyTo [this args] (clojure.lang.AFn/applyToHelper this args))
+     (invoke  [this]
        (let [t1 (now-udt)]
          (ts_
            (fn [ts]

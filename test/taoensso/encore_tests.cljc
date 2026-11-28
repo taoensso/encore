@@ -1160,7 +1160,8 @@
 
 (deftest _counters
   (let [c (enc/counter)]
-    [(is (= @c        0))
+    [(is (= (apply (enc/counter 5) []) 5) "Supports `apply`")
+     (is (= @c        0))
      (is (= (c)       0))
      (is (= @c        1))
      (is (= (c 5)     1))
