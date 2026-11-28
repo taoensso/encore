@@ -6829,14 +6829,17 @@
        :else (timeout-public-result state))))
 
 #?(:cljs
-   (deftype TimeoutFuture [f result__ udt]
+   (deftype TimeoutFuture [f result__ udt timeout-id]
      ITimeoutFuture
      (tf-state      [_] {:fn f :udt udt})
      (tf-poll       [_]      (timeout-public-result  @result__))
      (tf-done?      [_] (not (timeout-pending-state? @result__)))
      (tf-pending?   [_]      (timeout-pending-state? @result__))
      (tf-cancelled? [_]      (identical-kw? @result__ :timeout/cancelled))
-     (tf-cancel!    [_] (-cas!? result__ :timeout/pending :timeout/cancelled))
+     (tf-cancel!    [_]
+       (if (-cas!? result__ :timeout/pending :timeout/cancelled)
+         (do (when timeout-id (js/clearTimeout timeout-id)) true) ; Release fn, allow Node to exit, etc.
+         false))
 
      IPending (-realized?  [t] (tf-done? t))
      IDeref   (-deref      [t] (tf-poll  t))))
@@ -6907,8 +6910,11 @@
                  #?(:clj  (.countDown latch)
                     :cljs nil)))))]
 
-     (let [impl (force impl_)] (-schedule-timeout impl msecs cas-f))
-     (TimeoutFuture. f result__ udt #?(:clj latch)))))
+     (let [impl (force impl_)
+           x    (-schedule-timeout impl msecs cas-f)]
+       (TimeoutFuture. f result__ udt
+         #?(:clj  latch
+            :cljs (when (instance? DefaultTimeoutImpl impl) x)))))))
 
 #?(:clj
    (defmacro after-timeout
