@@ -7294,14 +7294,14 @@
   (url-decode "hello+there"))
 
 (defn format-query-string [m]
-  (let [param (fn [k v]  (str (url-encode (as-qname k)) "="
-                              (url-encode (or (as-?qname v) (str v)))))
+  (let [qname (fn [x]    (url-encode (or (as-?qname x) (str x))))
+        param (fn [k v]  (str (qname k) "=" (qname v)))
         join  (fn [strs] (str/join "&" strs))]
     (if (empty? m)
       ""
       (join
         (for [[k v] m :when (core/some? v)]
-          (if (sequential? v)
+          (if (or (sequential? v) (set? v) #?(:cljs (array? v)))
             (join (mapv (partial param k) (or (seq v) [""])))
             (param k v)))))))
 

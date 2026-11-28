@@ -3152,7 +3152,9 @@
 (deftest _query-params
   [(is (= (enc/url-decode "hello+there") "hello there"))
    (is (= (enc/parse-query-params "?flag&q=hello+there")
-          {"flag" "", "q" "hello there"}))])
+          {"flag" "", "q" "hello there"}))
+   (is (= (enc/format-query-string {:a [1 2] :b #{3} :c nil :d/e "x y" 4 5})
+          "a=1&a=2&b=3&d%2Fe=x%20y&4=5"))])
 
 (deftest       merge-url-with-query-string_
   [(is (= (enc/merge-url-with-query-string "/"        nil)                     "/"))
