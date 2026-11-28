@@ -3292,7 +3292,7 @@
         (cond
           (#{:any "*"}     spec) always
           (#{:none #{} []} spec) never
-          (re-pattern?     spec) (fn match? [in] (re-find spec (input-str! in)))
+          (re-pattern?     spec) (fn match? [in] (core/some? (re-find spec (input-str! in)))) ; Match may be ""
           (ns?             spec) (recur (str spec) cache?)
 
           :if-let [str-spec (as-?qname spec)]
@@ -3322,7 +3322,7 @@
                   fx-match (not-empty fixed-strs) ; #{"foo" "bar"}, etc.
                   re-match
                   (when-let [re-patterns (not-empty re-patterns)] ; ["foo.*", "bar.*"], etc.
-                    (let [f (fn match? [in-str] (rsome #(re-find % in-str) re-patterns))]
+                    (let [f (fn match? [in-str] (rsome #(core/some? (re-find % in-str)) re-patterns))]
                       (if cache? (fmemoize f) f)))]
 
               (cond!

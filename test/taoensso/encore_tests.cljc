@@ -1508,6 +1508,8 @@
       (is (false? (nf "foo")))])
 
    (is (true? ((enc/name-filter #{#"^foo$" "bar"}) "foo")))
+   (is (true? ((enc/name-filter   #"^(?!foo)")       "bar")) "Zero-width regex match")
+   (is (true? ((enc/name-filter #{#"^(?!foo)" "baz"}) "bar")) "Zero-width regex match")
 
    (is (false? ((enc/name-filter {:allow :any :disallow :any}) "foo")))
    (is (true?  ((enc/name-filter {:allow :any :disallow  #{}}) "foo")))
