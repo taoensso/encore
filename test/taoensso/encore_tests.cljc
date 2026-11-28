@@ -2505,7 +2505,10 @@
      #?(:clj
         (is (truss/throws? java.util.concurrent.CancellationException
               (.get ^java.util.concurrent.Future cancelled))))
-     (do (@scheduled_) (is (= @cancelled :timeout/cancelled)))]))
+     (do (@scheduled_) (is (= @cancelled :timeout/cancelled)))
+     #?(:cljs
+        (is (truss/throws? (enc/call-after-timeout 2147483648 (fn [])))
+          "Exceeds `js/setTimeout` max"))]))
 
 (defmacro async-test [msecs bindings pre post]
   (if-not (:ns &env)

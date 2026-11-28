@@ -6769,7 +6769,11 @@
   (deftype DefaultTimeoutImpl [#?(:clj ^java.util.Timer timer)]
                  ITimeoutImpl
     (-schedule-timeout [_ msecs f]
-      #?(:cljs (js/setTimeout f msecs)
+      #?(:cljs
+         (if (> msecs 2147483647) ; Would otherwise fire immediately
+           (truss/ex-info! "[encore/call-after-timeout] Delay exceeds `js/setTimeout` max (~24 days)" {:msecs msecs})
+           (js/setTimeout f msecs))
+
          :clj
          (let [tt (proxy [java.util.TimerTask] []
                     (run [] (truss/catching (f))))]
