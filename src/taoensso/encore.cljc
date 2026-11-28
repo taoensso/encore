@@ -5335,7 +5335,7 @@
    (defn rolling-list
      "Returns a stateful fn of 2 arities:
        [ ] => Returns current array in O(n).
-       [x] => Adds `x` to right of list, maintaining length <~ `nmax`.
+       [x] => Adds `x` to right of list, maintaining length <= `nmax`.
               Returns nil. Very fast (faster than `rolling-vector`).
 
      Useful for maintaining limited-length histories, etc.
@@ -5349,10 +5349,11 @@
               (java.util.LinkedList.))]
 
         (fn rolling-list-fn
-          ([ ] (.toArray ll))
+          ([ ] (locking ll (.toArray ll)))
           ([x]
-           (do                       (.addLast     ll x))
-           (when (> (.size ll) nmax) (.removeFirst ll))
+           (locking ll
+             (do                       (.addLast     ll x))
+             (when (> (.size ll) nmax) (.removeFirst ll)))
            nil))))))
 
 (comment (let [rl (rolling-list 3), c (counter)] [(qb 1e6 (rl (c))) (vec (rl))])) ; 98.36
