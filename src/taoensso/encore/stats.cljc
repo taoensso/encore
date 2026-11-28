@@ -136,24 +136,17 @@
 
 (comment (into [] (sorted-doubles (sorted-longs [3 1 2]))))
 
-(defn- fast-first [x]
-  #?(:cljs (nth x 0 nil)
-     :clj
-     (if (instance? LinkedList x)
-       (.peekFirst ^LinkedList x)
-       (nth x 0 nil))))
-
 (defn sorted-nums
   "Returns `SortedLongs` or `SortedDoubles`,
   given `SortedLongs`, `SortedDoubles`, or num seq."
   ([                nums] (sorted-nums false nums))
   ([allow-mutation? nums]
-   [nums]
    (enc/cond
      (sorted-longs?   nums) nums
      (sorted-doubles? nums) nums
-     (when-let [n1 (fast-first nums)] (enc/float? n1)) (sorted-doubles allow-mutation? nums)
-     :else                                             (sorted-longs   allow-mutation? nums))))
+     #?@(:clj [(longs? nums) (sorted-longs allow-mutation? nums)]) ; Skip scan
+     (enc/rsome enc/float? nums) (sorted-doubles allow-mutation? nums) ; Any float
+     :else                       (sorted-longs   allow-mutation? nums))))
 
 (comment (sorted-nums [1.0 2]))
 

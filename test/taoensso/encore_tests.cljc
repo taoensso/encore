@@ -2120,7 +2120,7 @@
      [(is (= (vec (stats/sorted-nums [1   3   2]))   [1   2   3]))
       (is (= (vec (stats/sorted-nums [1.0 3.0 2.0])) [1.0 2.0 3.0]))
       (is (= (vec (stats/sorted-nums [1.0 3   2]))   [1.0 2.0 3.0]))
-      (is (= (vec (stats/sorted-nums [1   3.0 2.0])) [1   2   3]))])
+      (is (= (vec (stats/sorted-nums [1   3.5 2.0])) [1.0 2.0 3.5]) "Any float => doubles")])
 
    (testing "Indexed lookup"
      (doseq [snums [(stats/sorted-longs   [3 1 2])
