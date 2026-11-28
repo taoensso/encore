@@ -2718,6 +2718,23 @@
 
       (testing "Call filtering"
         [(is (enc/submap? (rns/filter-call {:level :info, :elide? true}) {:elide? true}) "Can override `elide?`")
+         #?(:clj
+            (let [elide?
+                  (fn [ct-min-level opts]
+                    (:elide?
+                     (sigs/filter-call
+                       {:sf-arity 4, :*rt-call-filter* `rns/*rt-call-filter*
+                        :ct-call-filter (sigs/spec-filter {:min-level ct-min-level})}
+                       opts)))]
+
+              [(is (true? (elide?                          :warn  '{:level :info, :kind my-kind, :ns my-ns})))
+               (is (true? (elide?               {:default :warn}  '{:level :info, :kind my-kind, :ns my-ns})))
+               (is (true? (elide? {:default :warn, :k1 :trace}    '{:level :info, :kind :k2,     :ns my-ns})) "Min level independent of ns")
+               (is (true? (elide? [["ns1" :trace] ["*" :warn]]    '{:level :info, :kind my-kind, :ns "ns2"})) "Min level independent of kind")
+               (is (nil?  (elide? {:default :warn, :k1 :trace}    '{:level :info, :kind my-kind}))            "Min level may depend on runtime kind")
+               (is (nil?  (elide? [["ns1" :trace] ["*" :warn]]    '{:level :info, :ns   my-ns}))              "Min level may depend on runtime ns")
+               (is (nil?  (elide? {:k1 [["ns1" :trace] ["*" :warn]]} '{:level :info, :kind :k1, :ns my-ns}))  "Min level may depend on runtime ns")]))
+
          (testing "Can override `allow?`"
            [(is (enc/submap? (rns/filter-call {:level :info, :allow?             true}) {:allow? true}))
             (is (enc/submap? (rns/filter-call {:level :info, :allow?            false}) {:allow? false}))

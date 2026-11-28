@@ -392,11 +392,16 @@
            (and
              (get opts :elidable? true)
              (get opts :elide?
-               (when-let [sf ct-call-filter]
+               (when-let [^SpecFilter sf ct-call-filter]
                  (not (sf {:kind  (enc/const-form  kind-form)
                            :ns    (enc/const-form    ns-form)
                            :id    (enc/const-form    id-form)
-                           :level (enc/const-form level-form)})))))
+                           :level ; Skip check if min level depends on runtime kind/ns
+                           (let [ml       (.-min-level sf)
+                                 kind-ok? (or (not (map? ml)) (enc/const-form? kind-form) (= (keys ml) [:default]))
+                                 ml       (if (map? ml) (or (when kind-form (get ml kind-form)) (get ml :default)) ml)
+                                 ns-ok?   (or (not (vector? ml)) (enc/const-form? ns-form))]
+                             (when (and kind-ok? ns-ok?) (enc/const-form level-form)))})))))
 
            local-forms (get opts :local-forms) ; {:kind '__kind, etc.}
            kind-form*  (or (get local-forms :kind)  kind-form)
