@@ -5684,7 +5684,7 @@
      ^Thread [kind nullary-fn]
      (case kind
        :daemon (doto (Thread. ^Runnable nullary-fn) (.setDaemon true) (.start))
-       :user   (doto (Thread. ^Runnable nullary-fn)                   (.start))
+       :user   (doto (Thread. ^Runnable nullary-fn) (.setDaemon false) (.start))
        (truss/unexpected-arg! kind
          {:context `threaded*, :param kind, :expected #{:daemon :user}}))))
 
@@ -5773,8 +5773,7 @@
                (newThread [_ runnable]
                  (let [idx (.incrementAndGet idx*)
                        t   (Thread. runnable (str thread-name-prefix idx))]
-                   (when daemon-threads?
-                     (.setDaemon t daemon-threads?))
+                   (.setDaemon t (boolean daemon-threads?)) ; Else inherited from parent
                    t))))]
 
        (java.util.concurrent.ThreadPoolExecutor.
