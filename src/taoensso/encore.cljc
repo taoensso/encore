@@ -1994,7 +1994,7 @@
 
          (reduce-kv
            (fn [m1* k2 v2] ; m2 kvs into m1
-             (let [v1 (get m1 k2 nx)]
+             (let [v1 (get m1* k2 nx)]
                (cond
                  (and nest? (map? v2) (or (map? v1) (identical? v1 nx) (nil? f)))
                  (let [v1 (when (map? v1) v1)] (assoc* m1* k2 (p! v1 (merge-with* true f v1 v2))))
