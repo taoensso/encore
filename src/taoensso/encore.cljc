@@ -6609,7 +6609,7 @@
                   (if (str-starts-with? (name in) "__") ; Hide privates
                     (do   acc)
                     (conj acc (without-meta in))))
-                [] (keys &env))]
+                [] (keys (if (:ns &env) (:locals &env) &env)))]
        `(zipmap '~ks ~ks))))
 
 (comment

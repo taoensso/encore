@@ -1164,6 +1164,9 @@
 (deftest _binding*
   (is (= :foo (enc/binding* [*dynamic-var* :foo] *dynamic-var*))))
 
+(deftest _get-locals
+  (is (= (let [x 1, y 2] (enc/get-locals)) '{x 1, y 2})))
+
 ;;;; Misc
 
 (deftest _counters
