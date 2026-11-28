@@ -820,6 +820,13 @@
       (is (= (cached-fn "infrequent-recent") 2) "Cache retained (recent)")
       (is (= (cached-fn "infrequent-old")    4) "Cache dropped")])])
 
+(defrecord MemoRec [x])
+(deftest _memoized-records
+  (doseq [memoizer [enc/fmemoize enc/cache]]
+    (let [f (memoizer (fn [x & _] (record? x)))]
+      [(is (= [(f {:x 1})   (f (MemoRec. 1))]   [false true]) "Record != equivalent map")
+       (is (= [(f {:x 1} 1) (f (MemoRec. 1) 1)] [false true]))])))
+
 #?(:clj
    (deftest _memoized-exceptions
      [(doseq [memoizer [enc/fmemoize enc/cache]]

@@ -4232,7 +4232,53 @@
 
 (comment (pull-val! (atom {:a :A}) :b :nx))
 
+;;;; Clojure equality wrapper
+
+#?(:clj
+   (deftype CljEq [x ^int h]
+     Object
+     (hashCode [_] h)
+     (equals   [_ other]
+       (and (instance? CljEq other)
+         (== h (.-h ^CljEq other))
+         (=  x (.-x ^CljEq other))))
+     (toString [_] (str "CljEq[" x "]"))
+     clojure.lang.IHashEq (hasheq [_] h)
+     clojure.lang.IDeref  (deref  [_] x)))
+
+#?(:clj
+   (defn- clj-eq
+     "Returns given immutable arg wrapped with Clojure hashed-key semantics:
+     two wrappers are equal iff their wrapped values have equal Clojure hashes
+     and are `=`. Useful for keys in Java hash collections like
+     `java.util.concurrent.ConcurrentHashMap`:
+
+       (.get chm         1)  != (.get chm         1N), but
+       (.get chm (clj-eq 1)) == (.get chm (clj-eq 1N))
+
+     Deref the wrapper to get the underlying value: @(clj-eq x) => x"
+     [x] (CljEq. x (hash x))))
+
 ;;;; Memoization
+
+#?(:clj
+   (defn- memo-key
+     "Returns `ConcurrentHashMap` key for given memoized fn args. Java equality
+     conflates records with equivalent maps, so args are `clj-eq` wrapped iff
+     any is a record."
+     [args]
+     (if (if (instance? clojure.lang.ArraySeq args) ; Faster for typical rest args
+           (let [^clojure.lang.ArraySeq s args, ^objects a (.-array s), n (alength a)]
+             (loop [i (.index s)]
+               (if (< i n) (if (record? (aget a i)) true (recur (unchecked-inc i))) false)))
+           (rsome record? args))
+       (clj-eq args)
+       args)))
+
+#?(:clj
+   (defmacro ^:private memo-key*
+     "Faster `memo-key` for literal args vector."
+     [args] `(let [args# ~args] (if (or ~@(map (fn [x] `(record? ~x)) args)) (clj-eq args#) args#))))
 
 #?(:clj
    (defmacro ^:private deref! [delay]
@@ -4316,7 +4362,7 @@
                    (if (.compareAndSet cache0_ nil dv) dv (recur)))))]
             (.compareAndSet cache0_ dv nil)))
          ([x]
-          (let [x* (if (identical? x nil) sentinel x)]
+          (let [x* (cond (identical? x nil) sentinel (record? x) (clj-eq x) :else x)]
             (deref-cached!
               [dv
                (or
@@ -4325,12 +4371,12 @@
                    (or (.putIfAbsent cache1_ x* dv) dv)))]
               (.remove cache1_ x* dv))))
 
-         ([x1 x2               ] (let [xs [x1 x2]               ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2))               ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
-         ([x1 x2 x3            ] (let [xs [x1 x2 x3]            ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3))            ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
-         ([x1 x2 x3 x4         ] (let [xs [x1 x2 x3 x4]         ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4))         ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
-         ([x1 x2 x3 x4 x5      ] (let [xs [x1 x2 x3 x4 x5]      ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5))      ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
-         ([x1 x2 x3 x4 x5 x6   ] (let [xs [x1 x2 x3 x4 x5 x6]   ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5 x6))   ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
-         ([x1 x2 x3 x4 x5 x6 x7] (let [xs [x1 x2 x3 x4 x5 x6 x7]] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5 x6 x7))] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))))))
+         ([x1 x2               ] (let [xs (memo-key* [x1 x2])               ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2))               ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
+         ([x1 x2 x3            ] (let [xs (memo-key* [x1 x2 x3])            ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3))            ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
+         ([x1 x2 x3 x4         ] (let [xs (memo-key* [x1 x2 x3 x4])         ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4))         ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
+         ([x1 x2 x3 x4 x5      ] (let [xs (memo-key* [x1 x2 x3 x4 x5])      ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5))      ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
+         ([x1 x2 x3 x4 x5 x6   ] (let [xs (memo-key* [x1 x2 x3 x4 x5 x6])   ] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5 x6))   ] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))
+         ([x1 x2 x3 x4 x5 x6 x7] (let [xs (memo-key* [x1 x2 x3 x4 x5 x6 x7])] (deref-cached! [dv (or (.get cachen_ xs) (let [dv (delay (f x1 x2 x3 x4 x5 x6 x7))] (or (.putIfAbsent cachen_ xs dv) dv)))] (.remove cachen_ xs dv))))))))
 
 (comment
   (let [f0 (fmemoize (fn []))
@@ -4449,22 +4495,23 @@
                      x2 (first xn)]
                  (if (case x2 (:cache/all :mem/all) true false)
                    (.clear  cache_)
-                   (.remove cache_ (or xn nil-sentinel)))
+                   (.remove cache_ (if xn (memo-key xn) nil-sentinel)))
                  nil)
 
                (:cache/fresh :mem/fresh)
                (let [xn (next xs)
-                     k  (or xn nil-sentinel)
+                     k  (if xn (memo-key xn) nil-sentinel)
                      dv (delay (apply f xn))]
                  (.put cache_ k dv)
                  (deref-cached! [dv dv] (.remove cache_ k dv)))
 
-               (deref-cached!
-                 [dv
-                  (or (.get cache_ xs)
-                    (let [dv (delay (apply f xs))]
-                      (or (.putIfAbsent cache_ xs dv) dv)))]
-                 (.remove cache_ xs dv)))))))))
+               (let [k (memo-key xs)]
+                 (deref-cached!
+                   [dv
+                    (or (.get cache_ k)
+                      (let [dv (delay (apply f xs))]
+                        (or (.putIfAbsent cache_ k dv) dv)))]
+                   (.remove cache_ k dv))))))))))
 
   ([{:keys [size ttl-ms gc-every] :as opts} f]
 
@@ -4702,33 +4749,6 @@
        (truss/have? [:ks<= #{:ttl-ms :size :gc-every}] cache-opts)
 
        `(def ~sym (cache ~cache-opts (fn ~@body))))))
-
-;;;; Clojure equality wrapper
-
-#?(:clj
-   (deftype CljEq [x ^int h]
-     Object
-     (hashCode [_] h)
-     (equals   [_ other]
-       (and (instance? CljEq other)
-         (== h (.-h ^CljEq other))
-         (=  x (.-x ^CljEq other))))
-     (toString [_] (str "CljEq[" x "]"))
-     clojure.lang.IHashEq (hasheq [_] h)
-     clojure.lang.IDeref  (deref  [_] x)))
-
-#?(:clj
-   (defn- clj-eq
-     "Returns given immutable arg wrapped with Clojure hashed-key semantics:
-     two wrappers are equal iff their wrapped values have equal Clojure hashes
-     and are `=`. Useful for keys in Java hash collections like
-     `java.util.concurrent.ConcurrentHashMap`:
-
-       (.get chm         1)  != (.get chm         1N), but
-       (.get chm (clj-eq 1)) == (.get chm (clj-eq 1N))
-
-     Deref the wrapper to get the underlying value: @(clj-eq x) => x"
-     [x] (CljEq. x (hash x))))
 
 ;;;; Rate limits
 
