@@ -26,8 +26,7 @@
   (Thread/setDefaultUncaughtExceptionHandler
     (reify Thread$UncaughtExceptionHandler
       (uncaughtException [this thread throwable]
-        (fn [throwable thread]
-          (enc/println (str "Uncaught:" (ex-message throwable)))))))
+        (enc/println (str "Uncaught:" (ex-message throwable))))))
 
   (.addShutdownHook (Runtime/getRuntime)
     (Thread. (fn [] (enc/println "Main shutdown hook running"))))
