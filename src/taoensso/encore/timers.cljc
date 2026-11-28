@@ -48,7 +48,7 @@
          inactivity-timeout-msecs 60000
          daemon?                  false}}]
 
-      (let [inactivity-timeout-msecs (long (truss/have pos? (long inactivity-timeout-msecs)))
+      (let [inactivity-timeout-msecs (long (truss/have! pos? (long inactivity-timeout-msecs))) ; 0 => never stops
             thread-fn
             (or thread-fn
               (fn [f]
