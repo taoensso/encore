@@ -1955,7 +1955,12 @@
     (vec (interleave-all [:a :b :c :d] [:a :b :c :d :e]))
         (vinterleave-all [:a :b :c :d] [:a :b :c :d :e])))
 
-(defn- p! [m] (if (transient? m) (persistent! m) m))
+(defn- p!
+  ([   m] (if (transient? m) (persistent! m) m))
+  ([m1 m] ; Transients lose (left) metadata
+   (if (transient? m)
+     (with-meta (persistent! m) (meta m1))
+     m)))
 
 (let [nx (new-object)
       min-transient-card 64 ; Elevated transient overhead here
@@ -1992,7 +1997,7 @@
              (let [v1 (get m1 k2 nx)]
                (cond
                  (and nest? (map? v2) (or (map? v1) (identical? v1 nx) (nil? f)))
-                 (assoc* m1* k2 (p! (merge-with* true f (when (map? v1) v1) v2)))
+                 (let [v1 (when (map? v1) v1)] (assoc* m1* k2 (p! v1 (merge-with* true f v1 v2))))
 
                  (dissoc?    v2)    (dissoc* m1* k2)
                  (identical? v1 nx) (assoc*  m1* k2 v2)
@@ -2020,8 +2025,8 @@
 
              m2*
              (let [m2-base (with-meta m2-base (meta m1))] ; Preserve left metadata
-               (if (and (>= n2 min-transient-card) (editable? m2-base))
-                 (transient m2-base)
+               (if (or (transient? m1) (and (>= n2 min-transient-card) (editable? m2-base)))
+                 (transient m2-base) ; Stay transient => `p!` restores left metadata
                  (do        m2-base)))
 
              assoc* (if (transient? m2*) assoc! assoc)]
@@ -2030,8 +2035,8 @@
            (fn [m2* k1 v1] ; m1 kvs into m2
              (let [v2 (get m2 k1 nx)]
                (cond
-                 (and nest? (map? v1) (map? v2)) (assoc*  m2* k1 (p! (merge-with* true f v1 v2)))
-                 (identical? v2 nx)              (assoc*  m2* k1                         v1)
+                 (and nest? (map? v1) (map? v2)) (assoc*  m2* k1 (p! v1 (merge-with* true f v1 v2)))
+                 (identical? v2 nx)              (assoc*  m2* k1                            v1)
                  (dissoc?    v2)                 (dissoc* m2* k1)
                  f
                  (let [v3 (f v1 v2)]
@@ -2047,9 +2052,9 @@
     - Often faster, with much better worst-case performance."
   ([               ] nil)
   ([m1             ] (p! m1))
-  ([m1 m2          ] (p!                                                     (merge-with* false nil m1 m2)))
-  ([m1 m2 m3       ] (p!                              (merge-with* false nil (merge-with* false nil m1 m2) m3)))
-  ([m1 m2 m3 & more] (p! (merge-with* false nil (cons (merge-with* false nil (merge-with* false nil m1 m2) m3) more)))))
+  ([m1 m2          ] (p! m1                                                     (merge-with* false nil m1 m2)))
+  ([m1 m2 m3       ] (p! m1                              (merge-with* false nil (merge-with* false nil m1 m2) m3)))
+  ([m1 m2 m3 & more] (p! m1 (merge-with* false nil (cons (merge-with* false nil (merge-with* false nil m1 m2) m3) more)))))
 
 (defn nested-merge
   "Like `core/merge` but:
@@ -2058,9 +2063,9 @@
     - Often faster, with much better worst-case performance."
   ([               ] nil)
   ([m1             ] (p! m1))
-  ([m1 m2          ] (p!                                                   (merge-with* true nil m1 m2)))
-  ([m1 m2 m3       ] (p!                             (merge-with* true nil (merge-with* true nil m1 m2) m3)))
-  ([m1 m2 m3 & more] (p! (merge-with* true nil (cons (merge-with* true nil (merge-with* true nil m1 m2) m3) more)))))
+  ([m1 m2          ] (p! m1                                                   (merge-with* true nil m1 m2)))
+  ([m1 m2 m3       ] (p! m1                             (merge-with* true nil (merge-with* true nil m1 m2) m3)))
+  ([m1 m2 m3 & more] (p! m1 (merge-with* true nil (cons (merge-with* true nil (merge-with* true nil m1 m2) m3) more)))))
 
 (defn merge-with
   "Like `core/merge-with` but:
@@ -2068,9 +2073,9 @@
     - Often faster, with much better worst-case performance."
   ([f                ] nil)
   ([f m1             ] (p! m1))
-  ([f m1 m2          ] (p!                                                 (merge-with* false f m1 m2)))
-  ([f m1 m2 m3       ] (p!                            (merge-with* false f (merge-with* false f m1 m2) m3)))
-  ([f m1 m2 m3 & more] (p! (merge-with* false f (cons (merge-with* false f (merge-with* false f m1 m2) m3) more)))))
+  ([f m1 m2          ] (p! m1                                                 (merge-with* false f m1 m2)))
+  ([f m1 m2 m3       ] (p! m1                            (merge-with* false f (merge-with* false f m1 m2) m3)))
+  ([f m1 m2 m3 & more] (p! m1 (merge-with* false f (cons (merge-with* false f (merge-with* false f m1 m2) m3) more)))))
 
 (defn nested-merge-with
   "Like `core/merge-with` but:
@@ -2079,9 +2084,9 @@
     - Often faster, with much better worst-case performance."
   ([f                ] nil)
   ([f m1             ] (p! m1))
-  ([f m1 m2          ] (p!                                               (merge-with* true f m1 m2)))
-  ([f m1 m2 m3       ] (p!                           (merge-with* true f (merge-with* true f m1 m2) m3)))
-  ([f m1 m2 m3 & more] (p! (merge-with* true f (cons (merge-with* true f (merge-with* true f m1 m2) m3) more)))))
+  ([f m1 m2          ] (p! m1                                               (merge-with* true f m1 m2)))
+  ([f m1 m2 m3       ] (p! m1                           (merge-with* true f (merge-with* true f m1 m2) m3)))
+  ([f m1 m2 m3 & more] (p! m1 (merge-with* true f (cons (merge-with* true f (merge-with* true f m1 m2) m3) more)))))
 
 (let [mf (fn [x y] x)]
   (defn merge-nx
@@ -2091,9 +2096,9 @@
       - Often faster, with much better worst-case performance."
     ([               ] nil)
     ([m1             ] (p! m1))
-    ([m1 m2          ] (p!                                                   (merge-with* false mf m1 m2)))
-    ([m1 m2 m3       ] (p!                             (merge-with* false mf (merge-with* false mf m1 m2) m3)))
-    ([m1 m2 m3 & more] (p! (merge-with* false mf (cons (merge-with* false mf (merge-with* false mf m1 m2) m3) more))))))
+    ([m1 m2          ] (p! m1                                                   (merge-with* false mf m1 m2)))
+    ([m1 m2 m3       ] (p! m1                             (merge-with* false mf (merge-with* false mf m1 m2) m3)))
+    ([m1 m2 m3 & more] (p! m1 (merge-with* false mf (cons (merge-with* false mf (merge-with* false mf m1 m2) m3) more))))))
 
 (comment
   (qb 1e6 ; [182.63 122.16 167.18]

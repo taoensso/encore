@@ -533,7 +533,9 @@
      [(is (= (meta (enc/merge ^:m1 {}                )) {:m1 true}))
       (is (= (meta (enc/merge ^:m1 {} ^:m2 {}        )) {:m1 true}))
       (is (= (meta (enc/merge nil     ^:m2 {}        )) nil))
-      (is (= (meta (enc/merge nil     ^:m2 {} ^:m3 {})) nil))])
+      (is (= (meta (enc/merge nil     ^:m2 {} ^:m3 {})) nil))
+      (is (= (meta (enc/merge ^:m1 {:a 1} (zipmap (range 64) (range 64)))) {:m1 true}) "Through transients")
+      (is (= (meta (:x (enc/nested-merge {:x ^:m1 {:a 1}} {:x (zipmap (range 64) (range 64))}))) {:m1 true}) "Nested")])
 
    (testing "Sorted maps"
      [(is (= (enc/merge {:a 1} (sorted-map 1 :x 2 :y)) {:a 1, 1 :x, 2 :y}) "No right comparator on left keys")
