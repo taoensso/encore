@@ -7104,9 +7104,11 @@
                                 (case resp-type
                                   :text [(.getResponseText xhr)]
                                   :json
-                                  (truss/try*
-                                    [(.getResponseJson xhr)]
-                                    (catch :all _ [(.getResponseText xhr) :bad-json]))
+                                  (let [json (.getResponseText xhr)]
+                                    (when-not (= json "") ; E.g. 204
+                                      (truss/try*
+                                        [(.getResponseJson xhr)]
+                                        (catch :all _ [json :bad-json]))))
                                   :xml  [(.getResponseXml  xhr)]
                                   :edn
                                   (when-let [edn (.getResponseText xhr)]
