@@ -5224,7 +5224,7 @@
     ;; (println {:n-total n-total :n-window n-window :n-skip0 n-skip0 :n-skip1 n-skip1})
     (when (<              n-skip0 n-skip1)
       (if (-cas!? n-skip_ n-skip0 n-skip1)
-        (when (> n-skip1 10000) ; Time to gc, amortised cost
+        (when (> n-skip1 (max 10000 n-window)) ; Time to gc, amortised cost
           (gc-fn n-skip1))))
 
     n-window))
@@ -5236,10 +5236,9 @@
      clojure.lang.IFn
      (applyTo [this args] (clojure.lang.AFn/applyToHelper this args))
      (invoke  [this]
-       (let [t1 (now-udt)]
-         (ts_
-           (fn [ts]
-             (conj ts (if-let [t0 (peek ts)] (max t0 t1) t1)))))
+       (let [t1 (now-udt)
+             ts (ts_ (fn [ts] (conj ts (if-let [t0 (peek ts)] (max t0 t1) t1))))]
+         (when (== (rem (count ts) 10000) 0) (.deref this))) ; Regularly gc without reads
        this ; Return to allow optional deref
        )
 
@@ -5255,10 +5254,9 @@
    (deftype RollingCounter [^long msecs ts_ n-skip_]
      IFn
      (-invoke [this]
-       (let [t1 (now-udt)]
-         (ts_
-           (fn [ts]
-             (conj ts (if-let [t0 (peek ts)] (max t0 t1) t1)))))
+       (let [t1 (now-udt)
+             ts (ts_ (fn [ts] (conj ts (if-let [t0 (peek ts)] (max t0 t1) t1))))]
+         (when (== (rem (count ts) 10000) 0) (-deref this))) ; Regularly gc without reads
        this ; Return to allow optional deref
        )
 
