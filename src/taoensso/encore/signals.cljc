@@ -319,18 +319,22 @@
     "Calls the identified stateful rate-limiter and returns true iff limited."
     #?(:cljs {:tag 'boolean})
     ([cs-id spec] ; Common case (no request ids)
-     (let [rl
-           (or
-             (get (limiters-basic_) cs-id) ; Common case
-             (limiters-basic_       cs-id #(or % (enc/rate-limiter {:allow-basic? true} spec))))]
-       (if (rl) true false)))
+     (if (nil? spec) ; Runtime spec may be nil
+       false
+       (let [rl
+             (or
+               (get (limiters-basic_) cs-id) ; Common case
+               (limiters-basic_       cs-id #(or % (enc/rate-limiter {:allow-basic? true} spec))))]
+         (if (rl) true false))))
 
     ([cs-id spec req-id]
-     (let [rl
-           (or
-             (get (limiters-full_) cs-id) ; Common case
-             (limiters-full_       cs-id #(or % (enc/rate-limiter {:allow-basic? false} spec))))]
-       (if (rl req-id) true false)))))
+     (if (nil? spec)
+       false
+       (let [rl
+             (or
+               (get (limiters-full_) cs-id) ; Common case
+               (limiters-full_       cs-id #(or % (enc/rate-limiter {:allow-basic? false} spec))))]
+         (if (rl req-id) true false))))))
 
 (comment
   (enc/qb 1e6 ; [56.45 104.38]

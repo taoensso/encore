@@ -2804,6 +2804,11 @@
       (is (= (sigs/format-id nil       :foo.bar/qux) ":foo.bar/qux"))
       (is (= (sigs/format-id nil       :qux)         ":qux"))
 
+      (let [cs-id (enc/uuid-str)]
+        (is (= [(sigs/call-limited!? cs-id nil)
+                (sigs/call-limited!? cs-id [[1 60000]])
+                (sigs/call-limited!? cs-id [[1 60000]])] [false false true]) "nil limit spec => no limit"))
+
       (is (= nil       (sigs/format-callsite nil  nil)     (sigs/format-callsite nil)))
       (is (= "ns"      (sigs/format-callsite "ns" [nil 0]) (sigs/format-callsite {:ns "ns", :column 0})))
       (is (= "ns[0]"   (sigs/format-callsite "ns" [0])     (sigs/format-callsite {:ns "ns", :line 0})))
