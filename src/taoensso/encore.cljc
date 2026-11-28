@@ -6110,7 +6110,7 @@
                  (let [drained @drained_
                        n       (.decrementAndGet cnt-pending)]
                    (when (zero? n)
-                     (when (stopped?_) (remove-shutdown-hook!))
+                     (when (and (stopped?_) (drained?)) (remove-shutdown-hook!)) ; Recheck for new pending
                      (drained :drained))
                    n))
 
