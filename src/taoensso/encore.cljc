@@ -999,7 +999,7 @@
          (try
            (Long/parseLong x)
            (catch NumberFormatException _
-             (truss/catching (long (Float/parseFloat x))))))))
+             (truss/catching (long (Double/parseDouble x))))))))
 
   (defn as-?float [x]
     (cond

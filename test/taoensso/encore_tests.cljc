@@ -43,6 +43,8 @@
    (is (= (enc/as-?rnum 0.5)   0.5))
    (is (= (enc/as-?rnum 2)     1.0))])
 
+#?(:clj (deftest _int-coercion (is (= (enc/as-?int "16777217.0") 16777217) "Double precision")))
+
 ;;;; Core
 
 (do
