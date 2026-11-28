@@ -3439,14 +3439,12 @@
 
      :clj
      (if allow-readably?
-       (if (string? x)
-         (str "\"" x "\"" (when add-newline? newline))
-         (let [w (java.io.StringWriter.)]
-           (if (and allow-dup? *print-dup*)
-             (print-dup    x w)
-             (print-method x w))
-           (when add-newline? (.write w newline))
-           (.toString w)))
+       (let [w (java.io.StringWriter.)]
+         (if (and allow-dup? *print-dup*)
+           (print-dup    x w)
+           (print-method x w))
+         (when add-newline? (.write w newline))
+         (.toString w))
 
        (if (string? x)
          (if add-newline? (str x newline) x)

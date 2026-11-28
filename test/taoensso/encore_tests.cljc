@@ -2063,7 +2063,9 @@
    (is (= ["\"s\"" "[\"s\" \"s\" {:k1 \"s\", :k2 [\"s\" 8 8 nil]}]"]
           (binding [*print-readably* nil, *print-level* 1, *print-length* 1]
             [(enc/pr-edn "s")
-             (enc/pr-edn ["s" "s" {:k1 "s" :k2 ["s" 8 8 nil]}])])))])
+             (enc/pr-edn ["s" "s" {:k1 "s" :k2 ["s" 8 8 nil]}])])))
+
+   (is (= (enc/read-edn (enc/pr-edn "a\"b\\c")) "a\"b\\c") "String escaping")])
 
 #?(:cljs
    (deftest _json
