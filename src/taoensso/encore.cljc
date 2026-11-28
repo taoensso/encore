@@ -1883,7 +1883,7 @@
          :update/abort))))
 
   ([m ks]
-   (if (empty? m)
+   (if (or (empty? m) (empty? ks))
      (do       m)
      (fsplit-last ks (fn [ks lk] (dissoc-in m ks lk))))))
 

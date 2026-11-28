@@ -506,6 +506,7 @@
    (is (= (enc/dissoc-in {:a :A                } [:a :b :c])    {:a :A}))
    (is (= (enc/dissoc-in {                     } [:a :b] :c :d) {}))
    (is (= (enc/dissoc-in {:a :A                } [:a :b] :c :d) {:a :A}))
+   (is (= (enc/dissoc-in {nil :A               } [])            {nil :A}) "Empty ks != [nil]")
    (is (truss/throws? #?(:clj ClassCastException) (enc/dissoc-in {:a :A} [:a :b])))])
 
 (deftest _merging
