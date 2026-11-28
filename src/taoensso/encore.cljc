@@ -7057,7 +7057,7 @@
 
                   headers (map-keys #(str/lower-case (name %)) headers)
                   headers (assoc-some headers "x-requested-with"
-                            (get      headers "x-requested-with" "XMLHTTPRequest"))
+                            (get      headers "x-requested-with" "XMLHttpRequest"))
                   headers (assoc-some headers "content-type"
                             (get      headers "content-type" content-type))
 
