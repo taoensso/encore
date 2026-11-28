@@ -7205,7 +7205,9 @@
 #?(:clj
    (defn normalize-headers [rreq-or-rresp]
      (when    rreq-or-rresp
-       (assoc rreq-or-rresp :headers (map-keys str/lower-case (:headers rreq-or-rresp))))))
+       (assoc rreq-or-rresp :headers
+         (map-keys #(.toLowerCase (str %) java.util.Locale/ROOT)
+           (:headers rreq-or-rresp))))))
 
 (comment (normalize-headers {:headers {"Foo1" "bar1" "FOO2" "bar2" "foo3" "bar3"}}))
 
