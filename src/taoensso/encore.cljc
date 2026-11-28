@@ -5302,7 +5302,7 @@
 
    (let [nmax     (long nmax)
          acc_     (latom (vec (take-last nmax init-val)))
-         gc-every (when gc-every (long gc-every))
+         gc-every (when gc-every (max 1 (long gc-every)))
          ticker   (when gc-every (counter))
          latch_   (when gc-every (latom nil))]
 
