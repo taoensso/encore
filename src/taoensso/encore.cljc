@@ -4037,14 +4037,16 @@
       return (fn [m0 v0 m1 v1] (not= v0 v1))]
 
   (defn reset-in!? ; Keys: 0, 1, n (general)
-    "Like `reset-in!` but returns true iff the atom's value changed."
+    "Like `reset-in!` but returns true iff the atom's value changed.
+    If `not-found` is given, a missing key is treated as having that value."
     ([atom_              val] (-reset-k0! return atom_              val))
     ([atom_ ks           val] (-reset-kn! return atom_ ks sentinel  val))
     ([atom_ ks not-found val] (-reset-kn! return atom_ ks not-found val)))
 
   (defn reset-val!? ; Keys: 1 (optimized)
     "Like `reset-in!?` but optimized for single-key case.
-    Returns true iff the atom's value changed."
+    Returns true iff the atom's value changed.
+    If `not-found` is given, a missing key is treated as having that value."
     ([atom_ k           new-val] (let [v0 (reset-val! atom_ k sentinel  new-val)] (not= v0 new-val)))
     ([atom_ k not-found new-val] (let [v0 (reset-val! atom_ k not-found new-val)] (not= v0 new-val)))))
 
