@@ -617,9 +617,11 @@
           (let [t (Thread/currentThread)]
             (future
               (.join t 100)
-              (reset-meta! dst-var
-                (core/merge (select-keys (meta src-var) alias-keys)
-                  dst-attrs)))))))))
+              (alter-meta! dst-var
+                (fn [m]
+                  (core/merge (apply dissoc m alias-keys) ; Retain :name, :ns, etc.
+                    (select-keys (meta src-var) alias-keys)
+                    dst-attrs))))))))))
 
 #?(:clj
    (defmacro defalias

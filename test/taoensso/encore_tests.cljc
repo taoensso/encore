@@ -93,7 +93,7 @@
         (reset-meta!    #'test-link-src (assoc (meta #'test-link-src) :doc "doc.link2" :bar "bar.link2"))
         (Thread/sleep 200)
         (is (= test-link-alias "val.link2"))
-        (is (truss/submap?  (meta #'test-link-alias) {:doc "doc.link2" :foo "foo.link"}))
+        (is (truss/submap?  (meta #'test-link-alias) {:doc "doc.link2" :foo "foo.link" :name 'test-link-alias}))
         (is (not (contains? (meta #'test-link-alias) :bar)))
         (is (truss/submap?  (meta #'test-link-alias-keys) {:doc "doc.link2" :bar "bar.link2"}))
         (is (not (contains? (meta #'test-link-alias-keys) :alias/keys)))
