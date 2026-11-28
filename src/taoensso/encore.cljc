@@ -3033,7 +3033,9 @@
 
        (instance? js/RegExp match) ; pattern -> string/fn replacement
        (let [flags (str "g" (when (.-ignoreCase match) "i")
-                            (when (.-multiline  match) "m")) ; Fix CLJS-794
+                            (when (.-multiline  match) "m")
+                            (when (.-dotAll     match) "s")
+                            (when (.-unicode    match) "u")) ; Fix CLJS-794
              replacement ; Fix CLJS-911
              (if (string? replacement)
                replacement

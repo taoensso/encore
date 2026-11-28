@@ -636,7 +636,8 @@
   [(is (= (enc/str-replace "x x" "x" "$&$$") "$&$$ $&$$"))
    (is (= (enc/str-replace "ab" #"." str/upper-case) "AB"))
    (is (= (enc/str-replace "ab" #"(a)(b)" #(str/join "/" %)) "ab/a/b"))
-   (is (= (enc/str-replace "a" (re-pattern "(?<letter>a)") #(str/join "/" %)) "a/a"))])
+   (is (= (enc/str-replace "a" (re-pattern "(?<letter>a)") #(str/join "/" %)) "a/a"))
+   (is (= (enc/str-replace "a\nb" #"(?s)a.b" "x") "x") "Regex flags preserved")])
 
 (deftest _const-str=
   [(is (true?  (enc/const-str= "" "")))
