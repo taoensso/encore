@@ -2230,6 +2230,7 @@
   (let [ts (timers/timer-service {:cancel-mode :eager})]
     (is (false? (timers/timer-pending? ts nil)))
     (is (nil?   (timers/timer-cancel   ts nil)))
+    #?(:cljs (is (truss/throws? (ts 2147483648 (fn []))) "Exceeds `js/setTimeout` max"))
     (doseq [id [false :id]]
       (let [old-cancel (ts id 60000 (fn []))
             new-cancel (ts id 60000 (fn []))]

@@ -220,6 +220,9 @@
 
           (timer-call-after [self msecs f] (timer-call-after self nil msecs f))
           (timer-call-after [_ id msecs f]
+            (when (> msecs 2147483647) ; Would otherwise fire immediately
+              (truss/ex-info! "[encore/timers] Delay exceeds `js/setTimeout` max (~24 days)" {:msecs msecs}))
+
             (let [done?_ (volatile! false)
                   timeout-id
                   (js/setTimeout
