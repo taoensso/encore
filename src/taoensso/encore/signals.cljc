@@ -1426,6 +1426,10 @@ improve these docs!"
       Called exactly once when stopping handler to provide an opportunity
       for handler to flush buffers, close files, etc. May just noop.
 
+      NB may be called while [signal] calls from other threads are still
+      in progress (sync handlers, or async handlers after `:drain-msecs`),
+      so [signal] calls during/after stop should be safe (e.g. noop).
+
   NB you should always call `stop-handlers!` somewhere appropriate - usually
   near the end of your `-main` or shutdown procedure, AFTER all other code has
   completed that could create signals.
