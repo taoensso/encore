@@ -4219,11 +4219,13 @@
       [(pull-val! a :k) @a]) => [:v {}]"
   ([atom_ k          ] (pull-val! atom_ k nil))
   ([atom_ k not-found]
-   (swap-val! atom_ k ::nx
-     (fn [v0]
-       (if (identical-kw? v0 ::nx)
-         (swapped :swap/abort  not-found)
-         (swapped :swap/dissoc v0))))))
+   (loop []
+     (let [m0 @atom_]
+       (if-let [e (find m0 k)]
+         (if (-cas!? atom_ m0 (dissoc m0 k))
+           (val e)
+           (recur))
+         not-found)))))
 
 (comment (pull-val! (atom {:a :A}) :b :nx))
 

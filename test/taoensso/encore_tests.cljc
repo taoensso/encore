@@ -1430,7 +1430,8 @@
       (testing "Pull"
         [(is (= (let [a (atom {:k1 :v1a, :k2 :v2a})] [(enc/pull-val! a :k2    ) @a]) [:v2a {:k1 :v1a}]))
          (is (= (let [a (atom {:k1 :v1a          })] [(enc/pull-val! a :k2    ) @a]) [nil  {:k1 :v1a}]))
-         (is (= (let [a (atom {:k1 :v1a          })] [(enc/pull-val! a :k2 :nf) @a]) [:nf  {:k1 :v1a}]))])])])
+         (is (= (let [a (atom {:k1 :v1a          })] [(enc/pull-val! a :k2 :nf) @a]) [:nf  {:k1 :v1a}]))
+         (is (= (let [a (atom {:k1 :swap/old     })] [(enc/pull-val! a :k1    ) @a]) [:swap/old {}]) "Val returned verbatim")])])])
 
 ;;;; Name filter
 
