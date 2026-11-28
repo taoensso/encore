@@ -702,7 +702,7 @@
                 (symbol? x) `(defalias ~x)
                 (map?    x)
                 (let [{:keys [alias src attrs body]
-                       :or   {attrs (dissoc x :alias :src)}} x]
+                       :or   {attrs (dissoc x :alias :src :body)}} x]
                   `(defalias ~alias ~src ~attrs ~body))
 
                 :else

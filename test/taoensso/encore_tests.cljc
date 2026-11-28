@@ -62,6 +62,7 @@
   (enc/defalias ^{:doc "doc2" :foo "foo1"} test-fn-alias-3 test-fn {:doc "doc3" :foo "foo2"})
   (enc/defaliases {:src test-fn :alias test-fn-alias-4 :attrs      {:doc "doc4"}})
   (enc/defaliases {:src test-fn :alias test-fn-alias-5              :doc "doc5"})
+  (enc/defaliases {:src test-fn :alias test-fn-alias-6              :body (fn [x] [x])})
 
   #?(:clj  (defmacro            ^:private test-macro [x] `~x))
   #?(:clj  (enc/defalias test-macro-alias test-macro))
@@ -87,7 +88,7 @@
    (is (truss/submap? (meta #'test-fn-alias-3) {:doc "doc3" :foo "foo2"}))
    (is (truss/submap? (meta #'test-fn-alias-4) {:doc "doc4"}))
    (is (truss/submap? (meta #'test-fn-alias-5) {:doc "doc5"}))
-
+   (is (not (contains? (meta #'test-fn-alias-6) :body)))
    #?(:clj (is (:macro (meta #'test-macro)) "`declare-remote` retains existing var"))
 
    #?(:clj
