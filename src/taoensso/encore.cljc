@@ -1742,9 +1742,11 @@
   "Returns given ?map with (key-fn <key>) keys."
   [key-fn m]
   (when m
-    (if (> (count m) min-transient-card)
-      (persistent! (reduce-kv (fn [m k v] (assoc! m (key-fn k) v)) (transient {}) m))
-      (do          (reduce-kv (fn [m k v] (assoc  m (key-fn k) v))            {}  m)))))
+    (with-meta
+      (if (> (count m) min-transient-card)
+        (persistent! (reduce-kv (fn [m k v] (assoc! m (key-fn k) v)) (transient {}) m))
+        (do          (reduce-kv (fn [m k v] (assoc  m (key-fn k) v))            {}  m)))
+      (meta m))))
 
 (defn map-vals
   "Returns given ?map with (val-fn <val>) vals."

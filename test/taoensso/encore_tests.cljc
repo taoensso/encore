@@ -318,7 +318,8 @@
   (let [m (with-meta (zipmap (range 16) (range 16)) {:m 1})  ; Large enough for transients
         v (with-meta [] {:m 1})]
     (is (every? #(= (meta %) {:m 1})
-          [(enc/map-vals    inc   m)
+          [(enc/map-keys    inc   m)
+           (enc/map-vals    inc   m)
            (enc/filter-keys even? m)
            (enc/filter-vals even? m)
            (enc/rename-keys {0 :a 1 :b} m)
