@@ -7030,10 +7030,11 @@
         (fn [^goog.net.XhrIo xhr]
           (truss/try*
             (let [timeout-ms (or (get opts :timeout) timeout-ms) ; Deprecated opt
+                  method     (str/upper-case (name method))
 
                   {:keys [url+ content content-type]}
                   (cond
-                    (case method (:get :head :options :trace "GET" "HEAD" "OPTIONS" "TRACE") true false)
+                    (case method ("GET" "HEAD" "OPTIONS" "TRACE") true false)
                     (when-not (empty? params)
                       {:url+ (merge-url-with-query-string url params)})
 
@@ -7151,7 +7152,7 @@
                   :bin/blob          "blob"
                   resp-type))
 
-              (.send xhr (or url+ url) (name method) content (clj->js headers))
+              (.send xhr (or url+ url) method content (clj->js headers))
 
               (when-let [cb xhr-cb-fn] (truss/catching (cb xhr)))
               xhr)
