@@ -6402,7 +6402,7 @@
 
 #?(:clj
    (let [pname (fn [s] (-> s (str-replace #"/" ".")))
-         ename (fn [s] (-> s (str-replace #"[./-]" "_") (str/upper-case)))
+         ename (fn [s] (-> ^String (str-replace s #"[./-]" "_") (.toUpperCase java.util.Locale/ROOT)))
          parse-opts
          (fn        [opts-or-spec]
            (if (map? opts-or-spec)
