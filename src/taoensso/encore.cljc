@@ -1971,7 +1971,7 @@
   (defn ^:no-doc merge-with*
     "Private, don't use. Flexible low-level merge util.
     Optimized for reasonable worst-case performance."
-    ([nest? f maps] (reduce (partial merge-with* nest? f) nil maps))
+    ([nest? f maps] (reduce (partial merge-with* nest? f) (first maps) (next maps)))
     ([nest? f m1 m2]
      (cond
        :let  [n2  (count m2)]
