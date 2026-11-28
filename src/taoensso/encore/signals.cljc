@@ -1735,16 +1735,15 @@ improve these docs!"
 
 (comment (format-level :info))
 
-(enc/def* format-id
+(defn format-id
   "`:foo.bar/baz` -> \"::baz\", etc."
-  {:arglists '([ns x]), :tag #?(:clj 'String :cljs 'string)}
-  (enc/fmemoize
-    (fn [ns x]
-      (if (keyword? x)
-        (if (and ns (= (namespace x) ns))
-          (str "::" (name x))
-          (str            x))
-        (str x)))))
+  {:tag #?(:clj 'String :cljs 'string)}
+  [ns x] ; Not memoized, ids may be unbounded
+  (if (keyword? x)
+    (if (and ns (= (namespace x) ns))
+      (str "::" (name x))
+      (str            x))
+    (str x)))
 
 (comment
   (format-id (str *ns*) ::id1)
