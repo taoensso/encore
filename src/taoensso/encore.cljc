@@ -4735,11 +4735,15 @@
          (rand-int n))"
 
      [sym cache-opts & body]
-     (let [arglists ; e.g. '([x] [x y])
+     (let [unprim ; Cached fn doesn't support primitive invocation
+           (fn [x] (if (#{'long 'double} (:tag (meta x))) (vary-meta x dissoc :tag) x))
+
+           arglists ; e.g. '([x] [x y])
            (let [[_ sigs] (name-with-attrs sym body)]
-             (if (vector? (first sigs))
-               (list      (first sigs))
-               (map first sigs)))
+             (map (fn [args] (unprim (with-meta (mapv unprim args) (meta args))))
+               (if (vector? (first sigs))
+                 (list      (first sigs))
+                 (map first sigs))))
 
            [sym body]
            (name-with-attrs sym body

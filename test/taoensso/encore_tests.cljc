@@ -749,8 +749,11 @@
     ([_  ] (swap! cache-idx_ inc))
     ([_ _] (swap! cache-idx_ inc))))
 
+#?(:clj (enc/defn-cached ^:private cached-prim-fn {} ^long [^long n] (inc n)))
+
 (deftest _defn-cached
-  [(testing "Basics"
+  [#?(:clj (is (= (cached-prim-fn 1) 2) "Supports primitive type hints"))
+   (testing "Basics"
      [(is (= (reset! cache-idx_ 0) 0))
       (is (= (cached-fn :cache/del :cache/all) nil))
       (is (= (cached-fn)     1))
