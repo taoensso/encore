@@ -7063,7 +7063,6 @@
 
                   progress-listener
                   (when-let [pf (get opts :progress-fn)] ; Undocumented
-                    (.setProgressEventsEnabled xhr true)
                     (gevents/listen xhr goog.net.EventType/PROGRESS
                       (fn [ev]
                         (let [length-computable? (.-lengthComputable ev)
@@ -7141,6 +7140,7 @@
                            (get xhr-error-code->kw (.getLastErrorCode xhr)
                              :unknown)))}))))
 
+              (.setProgressEventsEnabled xhr (boolean progress-listener))
               (.setTimeoutInterval xhr (or timeout-ms 0)) ; 0 => no timeout
               (.setWithCredentials xhr (boolean with-credentials?))
               (.setResponseType    xhr
