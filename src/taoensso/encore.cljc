@@ -4077,6 +4077,9 @@
       (let [a (atom 0)] [(core/swap! a (fn [old]          (inc old)     )) @a]) [1 1] ; new=1, return=1
       (let [a (atom 0)] [(swap-in!   a (fn [old] (swapped (inc old) old))) @a]) [0 1] ; new=1, return=0
 
+    Special `return-val`s: `:swap/old`, `:swap/new` => atom's whole old/new val,
+    `:swap/changed?` => true iff the atom's val changed.
+
     Faster and much more flexible than `core/swap-vals!`, etc.
     Especially useful when combined with the `update-in` semantics of `swap-in!`, etc."
     #?(:clj {:inline (fn [new-val return-val] `(taoensso.encore.Swapped. ~new-val ~return-val))})
