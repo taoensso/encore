@@ -6202,8 +6202,8 @@
                    (when-let [msecs (get opts :debug/submit-after)]
                      (Thread/sleep (int msecs)))
                    (if convey-bindings?
-                     (run-fn (binding-fn (f)))
-                     (run-fn              f))
+                     (run-fn (rebinding-fn (f))) ; Idle worker won't retain bindings
+                     (run-fn                f))
                    (catch Throwable t
                      (pending-dec!)
                      (throw t)))))))))))
