@@ -2979,6 +2979,12 @@
 
    (testing "Handler stopping"
      [(is (= (sigs/stop-handlers! []) nil))
+      #?(:clj (is (truss/throws? (sigs/wrap-handler :hid1 (fn [_]) nil {:async {:drain-msecs "100"}})) "Invalid `:drain-msecs`"))
+      #?(:clj
+         (is (enc/submap? (sigs/stop-handlers! [(with-meta (fn []) {:handler-id :hid1, :wrapped-handler-fn ex1!})])
+               {:hid1 {:error ex1}})
+           "Unexpected stop error doesn't block"))
+
       #?(:clj
          (let [stopped_ (atom [])
                handler (fn [id] (fn ([_]) ([] (swap! stopped_ conj id))))]

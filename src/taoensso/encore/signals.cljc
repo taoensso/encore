@@ -515,8 +515,10 @@
           (reduce-kv
             (fn [m handler-id {:keys [wrapped-handler-fn]}]
               (assoc m handler-id
-                #?(:clj (enc/promised :daemon (wrapped-handler-fn))
-                   :cljs                      (wrapped-handler-fn))))
+                #?(:cljs (wrapped-handler-fn)
+                   :clj ; Always deliver, even on unexpected error
+                   (enc/promised :daemon
+                     (truss/try* (wrapped-handler-fn) (catch :all t {:error t}))))))
             nil handlers-map)]
 
       #?(:cljs results
@@ -662,6 +664,7 @@
         #?(:cljs nil
            :clj
            (when async
+             (truss/have? [:or nil? number?] (get async :drain-msecs))
              (enc/runner
                (assoc (truss/have map? async)
                  :auto-stop?  false
