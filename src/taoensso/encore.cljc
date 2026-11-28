@@ -5901,7 +5901,9 @@
            fp-call
            (fn [f]
              (if (fn? f)
-               (future (try (f) (finally (.release s))))
+               (try
+                 (future (try (f) (finally (.release s))))
+                 (catch Throwable t (.release s) (throw t))) ; Rejected by executor, etc.
                (do
                  (.release s)
                  (truss/ex-info! "[encore/future-pool] Unexpected arg type (expected function)"
