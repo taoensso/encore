@@ -411,7 +411,8 @@
 
            ;; Unique id for this callsite expansion, changes on every eval.
            ;; So rate limiter will get reset on eval during REPL work, etc.
-           callsite-id (get opts :callsite-id (callsite-counter))
+           ;; Incl. ns since counter restarts with each compiler process.
+           callsite-id (get opts :callsite-id (str *ns* "/" (callsite-counter)))
            base-rv {:callsite-id  callsite-id}]
 
        (if elide?

@@ -2745,7 +2745,7 @@
             (is (enc/submap? (rns/filter-call {:level :info, :allow? (enc/chance 0.5)}) {:allow? '(enc/chance 0.5)}) "Runtime forms allowed")])
 
          (is (enc/submap? (rns/filter-call {:level :info})
-               {:callsite-id nat-int?
+               {:callsite-id #(str/starts-with? % "taoensso.encore-tests/")
                 :elide? :submap/nx
                 :allow?
                 #(= (unsf %)
