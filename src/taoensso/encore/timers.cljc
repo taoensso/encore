@@ -137,6 +137,7 @@
           Object (toString [this] (str "encore.timer-service[" @this " " (Integer/toHexString (System/identityHashCode this)) "]"))
           clojure.lang.IDeref (deref [_] (locking pq {:running? (.get running?) :queued (.size pq)}))
           clojure.lang.IFn
+          (applyTo [self args] (clojure.lang.AFn/applyToHelper self args))
           (invoke [self    msecs f] (timer-call-after self nil msecs f))
           (invoke [self id msecs f] (timer-call-after self id  msecs f))
 

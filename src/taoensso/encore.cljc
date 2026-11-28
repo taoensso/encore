@@ -6076,6 +6076,7 @@
          (reify
            clojure.lang.IDeref (deref [_] ((promise) :drained))
            clojure.lang.IFn
+           (applyTo [r args] (clojure.lang.AFn/applyToHelper r args))
            (invoke [r] (when (stop-accepting!) @r))
            (invoke [_ f]
              (locking state-lock
@@ -6188,6 +6189,7 @@
            (reify
              clojure.lang.IDeref (deref [_] (drained-fn))
              clojure.lang.IFn
+             (applyTo [r args] (clojure.lang.AFn/applyToHelper r args))
              (invoke [r]
                (when (stop-accepting!)
                  (let [drained @r]
