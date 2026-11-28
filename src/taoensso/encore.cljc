@@ -7356,8 +7356,8 @@
     (let [[_ base query frag] (re-matches #"([^?#]*)(?:\?([^#]*))?(?:#([\s\S]*))?" (str url))
           params
           (merge
-            (when query (map-keys keyword (parse-query-params query)))
-            (do         (map-keys keyword params)))]
+            (when query (parse-query-params query))
+            (do         (map-keys as-qname params)))]
 
       (if-let [query (as-?nblank (format-query-string params))]
         (str base "?" query (when frag (str "#" frag)))
