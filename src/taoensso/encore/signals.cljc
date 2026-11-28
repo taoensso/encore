@@ -180,13 +180,13 @@
           old-vec (if (vector? old) old (if old [["*" (valid-level old)]] []))
           new-vec
           (not-empty
-            (let [exact-match? ; `pr-str` for re-patterns, etc.
-                  #{(pr-str   nf-spec)
-                    (pr-str #{nf-spec})}]
+            (let [exact-match? ; `pr-edn` for re-patterns, etc.
+                  #{(enc/pr-edn   nf-spec)
+                    (enc/pr-edn #{nf-spec})}]
 
               (reduce ; Remove any pre-existing [<nf-spec> _] or [#{<nf-spec>} _] entries
                 (fn [acc [nf-spec* _min-level :as entry]]
-                  (if (exact-match? (pr-str nf-spec*))
+                  (if (exact-match? (enc/pr-edn nf-spec*))
                     (do   acc)       ; Remove entry
                     (conj acc entry) ; Retain entry
                     ))
