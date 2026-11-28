@@ -433,9 +433,10 @@
 
                        sf-form
                        (case (int (or sf-arity -1))
-                         2 `(~'let [~'sf ~*rt-call-filter*] (if ~'sf (~'sf            ~ns-form*           ~level-form*) true))
-                         3 `(~'let [~'sf ~*rt-call-filter*] (if ~'sf (~'sf            ~ns-form* ~id-form* ~level-form*) true))
-                         4 `(~'let [~'sf ~*rt-call-filter*] (if ~'sf (~'sf ~kind-form* ~ns-form* ~id-form* ~level-form*) true))
+                         ;; Gensym to avoid capturing locals in call's forms
+                         2 `(~'let [sf# ~*rt-call-filter*] (if sf# (sf#             ~ns-form*           ~level-form*) true))
+                         3 `(~'let [sf# ~*rt-call-filter*] (if sf# (sf#             ~ns-form* ~id-form* ~level-form*) true))
+                         4 `(~'let [sf# ~*rt-call-filter*] (if sf# (sf# ~kind-form* ~ns-form* ~id-form* ~level-form*) true))
                          (unexpected-sf-artity! sf-arity `filter-call))
 
                        when-form (get opts :when)

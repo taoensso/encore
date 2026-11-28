@@ -8,6 +8,7 @@
    ;; [clojure.test.check.generators :as tc-gens]
    ;; [clojure.test.check.properties :as tc-props]
    [clojure.string  :as str]
+   [clojure.walk    :as walk]
    [taoensso.truss  :as truss]
    [taoensso.encore :as enc]
    #?(:clj [taoensso.encore.bytes     :as bytes])
@@ -2530,6 +2531,9 @@
 
 ;;; Spec filters
 
+(defn- unsf "Normalizes gensym'd `sf` syms in `filter-call` expansions."
+  [form] (walk/postwalk #(if (and (symbol? %) (str/starts-with? (name %) "sf__")) 'sf %) form))
+
 (defn- sf-allow?
   ([[kind-spec kind] [ns-spec ns] [id-spec id] [min-level-spec level]] (if-let [sf (sigs/spec-filter kind-spec ns-spec id-spec min-level-spec)] (sf kind ns id level) true))
   ([                 [ns-spec ns] [id-spec id] [min-level-spec level]] (if-let [sf (sigs/spec-filter nil       ns-spec id-spec min-level-spec)] (sf      ns id level) true))
@@ -2744,9 +2748,10 @@
                {:callsite-id nat-int?
                 :elide? :submap/nx
                 :allow?
-                '(taoensso.encore/and?
-                   (let [sf taoensso.encore-tests.required-ns/*rt-call-filter*]
-                     (if sf (sf nil "taoensso.encore-tests" nil :info) true)))})
+                #(= (unsf %)
+                   '(taoensso.encore/and?
+                      (let [sf taoensso.encore-tests.required-ns/*rt-call-filter*]
+                        (if sf (sf nil "taoensso.encore-tests" nil :info) true))))})
            "With basic filtering")
 
          (is (enc/submap? (rns/filter-call {:level :info, :kind :my-sig-kind, :ns "my-ns", :id :my-sig-id, :callsite-id 1234
@@ -2755,15 +2760,22 @@
                {:callsite-id 1234
                 :elide? :submap/nx
                 :allow?
-                '(taoensso.encore/and?
-                   (< #?(:clj  (.nextDouble (java.util.concurrent.ThreadLocalRandom/current))
-                         :cljs (Math/random))
-                      0.5)
-                   (let [sf taoensso.encore-tests.required-ns/*rt-call-filter*]
-                     (if sf (sf __kind __ns __id __level) true))
-                   (> 1 0)
-                   (if (taoensso.encore.signals/call-limited!? 1234 [[1 1000]]) false true))})
-           "With rich filtering")])])])
+                #(= (unsf %)
+                   '(taoensso.encore/and?
+                      (< #?(:clj  (.nextDouble (java.util.concurrent.ThreadLocalRandom/current))
+                            :cljs (Math/random))
+                         0.5)
+                      (let [sf taoensso.encore-tests.required-ns/*rt-call-filter*]
+                        (if sf (sf __kind __ns __id __level) true))
+                      (> 1 0)
+                      (if (taoensso.encore.signals/call-limited!? 1234 [[1 1000]]) false true)))})
+           "With rich filtering")
+
+         #?(:clj
+            (is (true?
+                  (rns/with-id-filter "id1"
+                    (eval `(let [~'sf :id1] ~(:allow? (rns/filter-call {:level :info, :id sf}))))))
+              "Expansion doesn't capture locals in call's forms"))])])])
 
 ;;; Misc
 
