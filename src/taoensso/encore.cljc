@@ -1611,7 +1611,7 @@
   ([m k v & kvs] (reduce-kvs assoc-nx (assoc-nx m k v) kvs)))
 
 (defn reassoc-some
-  "Assocs each kv to given ?map if its value is nil, otherwise dissocs it."
+  "Assocs each kv to given ?map if its value is not nil, otherwise dissocs it."
   ([m k v      ] (if-not (nil? v) (assoc m k v) (dissoc m k)))
   ([m     m-kvs] (reduce-kv  reassoc-some               m    m-kvs))
   ([m k v & kvs] (reduce-kvs reassoc-some (reassoc-some m k v) kvs)))
