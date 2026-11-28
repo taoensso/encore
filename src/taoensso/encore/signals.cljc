@@ -1373,9 +1373,10 @@ improve these docs!"
   See also `with-handler+`."
           (~'[handler-id handler-fn               form] (list '~self ~'handler-id ~'handler-fn nil ~'form))
           (~'[handler-id handler-fn dispatch-opts form]
-           `(let [~'wrapped-handler-fn# (wrap-handler ~~'handler-id ~~'handler-fn ~~lib-dispatch-opts ~~'dispatch-opts)]
+           `(let [~'handler-id#         ~~'handler-id
+                  ~'wrapped-handler-fn# (wrap-handler ~'handler-id# ~~'handler-fn ~~lib-dispatch-opts ~~'dispatch-opts)]
               (truss/try*
-                (binding [~'~*sig-handlers* (add-handler {} ~~'handler-id ~'wrapped-handler-fn#)] ~~'form)
+                (binding [~'~*sig-handlers* (add-handler {} ~'handler-id# ~'wrapped-handler-fn#)] ~~'form)
                 (finally (~'wrapped-handler-fn#)))))))))
 
 (comment (api:with-handler `*my-sig-handlers* {:my-opt :foo}))
@@ -1391,9 +1392,10 @@ improve these docs!"
   See also `with-handler`."
           (~'[handler-id handler-fn               form] (list '~self ~'handler-id ~'handler-fn nil ~'form))
           (~'[handler-id handler-fn dispatch-opts form]
-           `(let [~'wrapped-handler-fn# (wrap-handler ~~'handler-id ~~'handler-fn ~~lib-dispatch-opts ~~'dispatch-opts)]
+           `(let [~'handler-id#         ~~'handler-id
+                  ~'wrapped-handler-fn# (wrap-handler ~'handler-id# ~~'handler-fn ~~lib-dispatch-opts ~~'dispatch-opts)]
               (truss/try*
-                (binding [~'~*sig-handlers* (add-handler ~'~*sig-handlers* ~~'handler-id ~'wrapped-handler-fn#)] ~~'form)
+                (binding [~'~*sig-handlers* (add-handler ~'~*sig-handlers* ~'handler-id# ~'wrapped-handler-fn#)] ~~'form)
                 (finally (~'wrapped-handler-fn#)))))))))
 
 (comment (api:with-handler+ `*my-sig-handlers* {:my-opt :foo}))

@@ -2879,7 +2879,10 @@
                 (sigs/call-handlers! rns/*sig-handlers* (MySignal. :info "foo")))))
 
           [(is (= [@sig1_ @sig2_ @sig3_] ["foo.1" "foo.2" "foo.3"]) "Drained all")
-           (is (= [@st1?_ @st2?_ @st3?_] [true true false])         "Stopped all")]))])
+           (is (= [@st1?_ @st2?_ @st3?_] [true true false])         "Stopped all")
+           (let [c (enc/counter)]
+             (rns/with-handler (c) (fn [_]) {} (rns/with-handler+ (c) (fn [_]) {} nil))
+             (is (= @c 2) "Handler id evaluated once"))]))])
 
    (testing "Handler priorities"
      (let [handler-order
