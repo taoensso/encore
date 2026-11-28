@@ -69,7 +69,7 @@
     simple-ident?   qualified-ident?
     simple-symbol?  qualified-symbol?
     simple-keyword? qualified-keyword?
-    format update-in merge merge-with subvec
+    format update-in merge merge-with merge-deep merge-deep-with subvec
     memoize abs ex-message ex-data ex-cause ex-info
     newline satisfies? uuid
     pr prn print println])
