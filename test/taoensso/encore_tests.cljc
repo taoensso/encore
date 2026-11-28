@@ -535,6 +535,13 @@
       (is (= (meta (enc/merge nil     ^:m2 {}        )) nil))
       (is (= (meta (enc/merge nil     ^:m2 {} ^:m3 {})) nil))])
 
+   (testing "Sorted maps"
+     [(is (= (enc/merge {:a 1} (sorted-map 1 :x 2 :y)) {:a 1, 1 :x, 2 :y}) "No right comparator on left keys")
+      (is (= (enc/merge {}     (sorted-map 1 :x))      {1 :x}))
+      (is (= (enc/merge {:a 1} (sorted-map :b 2 :merge/replace? true)) {:b 2}))
+      (is (sorted? (enc/merge (sorted-map 1 :x) {2 :y 3 :z})) "Keeps left type")
+      (is (= (count (enc/merge (into (sorted-map) (zipmap (range 64) (range 64))) {64 64})) 65) "No transient")])
+
    (testing "Cardinality optimizations"
      [(is (= (enc/merge {:a 1 :b 1 :_1 nil} {:b 2 :c 2           }) {:a 1 :b 2 :c 2 :_1 nil})         "|m1| > |m2|")
       (is (= (enc/merge {:a 1 :b 1        } {:b 2 :c 2 :_1 nil   }) {:a 1 :b 2 :c 2 :_1 nil})         "|m1| < |m2|")

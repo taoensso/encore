@@ -1959,6 +1959,7 @@
 
 (let [nx (new-object)
       min-transient-card 64 ; Elevated transient overhead here
+      plain?  (fn [m]   (or (editable? m) (transient? m))) ; Hash/array map, not sorted/record/etc.
       dissoc? (fn [v]   (and (keyword? v) (case v (:merge/dissoc :swap/dissoc) true false)))
       dissoc* (fn [m k] (if (transient? m) (dissoc! m k) (dissoc m k)))]
 
@@ -1971,7 +1972,8 @@
        :let  [n2  (count m2)]
        (zero? n2) (or m1 (when (can-meta? m2) (with-meta m2 nil)))
 
-       :if-let [e  (find m2 :merge/replace?)] ; Undocumented
+       :let    [plain2? (plain? m2)]
+       :if-let [e (if plain2? (find m2 :merge/replace?) (truss/catching (find m2 :merge/replace?)))] ; Undocumented
        (let [m2 (dissoc* m2 :merge/replace?)]
          (if (val e)
            (do                     m2)
@@ -1979,8 +1981,10 @@
 
        :let [n1 (count m1)]
 
-       (>= n1 n2) ; |m1| >= |m2|: use m1 as base, add everything from m2
-       (let [m1*    (if (transient? m1) m1 (if (>= n1 min-transient-card) (transient m1) m1))
+       ;; |m1| >= |m2|, or can't use m2 as base without changing result type:
+       ;; use m1 as base, add everything from m2
+       (or (>= n1 n2) (and m1 (not (and plain2? (plain? m1)))))
+       (let [m1*    (if (transient? m1) m1 (if (and (>= n1 min-transient-card) (editable? m1)) (transient m1) m1))
              assoc* (if (transient? m1*) assoc! assoc)]
 
          (reduce-kv
@@ -2016,7 +2020,7 @@
 
              m2*
              (let [m2-base (with-meta m2-base (meta m1))] ; Preserve left metadata
-               (if (>= n2 min-transient-card)
+               (if (and (>= n2 min-transient-card) (editable? m2-base))
                  (transient m2-base)
                  (do        m2-base)))
 
