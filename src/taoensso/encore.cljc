@@ -1664,6 +1664,10 @@
 
 (comment [(seq-kvs {:a :A :b :B}) (mapply str 1 2 3 {:a :A})])
 
+(defn- p!
+  ([   c] (if (transient? c) (persistent! c) c))
+  ([c1 c] (if (transient? c) (with-meta (persistent! c) (meta c1)) c))) ; Transients lose metadata
+
 (defn into-all "Like `into` but supports multiple \"from\"s."
   ([to from       ] (into to from))
   ([to from & more]
@@ -1683,8 +1687,8 @@
   "Like `repeatedly` but faster and `conj`s items into given collection."
   [coll ^long n f]
   (if (use-transient? n coll)
-    (persistent! (reduce-n (fn [acc _] (conj! acc (f))) (transient coll) n))
-    (do          (reduce-n (fn [acc _] (conj  acc (f)))            coll  n))))
+    (p! coll (reduce-n (fn [acc _] (conj! acc (f))) (transient coll) n))
+    (do      (reduce-n (fn [acc _] (conj  acc (f)))            coll  n))))
 
 (comment (repeatedly-into [] 100 (partial rand-nth [1 2 3 4 5 6])))
 
@@ -1747,24 +1751,24 @@
   [val-fn m]
   (when m
     (if (use-transient? m)
-      (persistent! (reduce-kv (fn [m k v] (assoc! m k (val-fn v))) (transient m) m))
-      (do          (reduce-kv (fn [m k v] (assoc  m k (val-fn v)))            m  m)))))
+      (p! m (reduce-kv (fn [m k v] (assoc! m k (val-fn v))) (transient m) m))
+      (do   (reduce-kv (fn [m k v] (assoc  m k (val-fn v)))            m  m)))))
 
 (defn filter-keys
   "Returns given ?map, retaining only keys for which (key-pred <key>) is truthy."
   [key-pred m]
   (when m
     (if (use-transient? m)
-      (persistent! (reduce-kv (fn [m k _] (if (key-pred k) m (dissoc! m k))) (transient  m) m))
-      (do          (reduce-kv (fn [m k _] (if (key-pred k) m (dissoc  m k)))             m  m)))))
+      (p! m (reduce-kv (fn [m k _] (if (key-pred k) m (dissoc! m k))) (transient  m) m))
+      (do   (reduce-kv (fn [m k _] (if (key-pred k) m (dissoc  m k)))             m  m)))))
 
 (defn filter-vals
   "Returns given ?map, retaining only keys for which (val-pred <val>) is truthy."
   [val-pred m]
   (when m
     (if (use-transient? m)
-      (persistent! (reduce-kv (fn [m k v] (if (val-pred v) m (dissoc! m k))) (transient  m) m))
-      (do          (reduce-kv (fn [m k v] (if (val-pred v) m (dissoc  m k)))             m  m)))))
+      (p! m (reduce-kv (fn [m k v] (if (val-pred v) m (dissoc! m k))) (transient  m) m))
+      (do   (reduce-kv (fn [m k v] (if (val-pred v) m (dissoc  m k)))             m  m)))))
 
 (defn remove-keys "Returns given ?map, removing keys for which (key-pred <key>) is truthy." [key-pred m] (filter-keys (complement key-pred) m))
 (defn remove-vals "Returns given ?map, removing keys for which (val-pred <val>) is truthy." [val-pred m] (filter-vals (complement val-pred) m))
@@ -1793,7 +1797,7 @@
       replacements)
 
     (> (count m) n-replacements)
-    (persistent!
+    (p! m
       (reduce-kv
         (fn [acc old-k new-k]
           (if-let [e (find m old-k)]
@@ -1804,7 +1808,7 @@
         replacements))
 
     :else
-    (persistent!
+    (p! m
       (reduce-kv
         (fn [acc old-k v]
           (if-let [e (find replacements old-k)]
@@ -1953,13 +1957,6 @@
   (qb 1e5
     (vec (interleave-all [:a :b :c :d] [:a :b :c :d :e]))
         (vinterleave-all [:a :b :c :d] [:a :b :c :d :e])))
-
-(defn- p!
-  ([   m] (if (transient? m) (persistent! m) m))
-  ([m1 m] ; Transients lose (left) metadata
-   (if (transient? m)
-     (with-meta (persistent! m) (meta m1))
-     m)))
 
 (let [nx (new-object)
       min-transient-card 64 ; Elevated transient overhead here
@@ -5516,8 +5513,8 @@
   ([to n keyfn     coll] (top-into to n keyfn    compare coll))
   ([to n keyfn cmp coll]
    (if (use-transient? ^long n to)
-     (persistent! (reduce-top n keyfn cmp conj! (transient to) coll))
-     (do          (reduce-top n keyfn cmp conj             to  coll)))))
+     (p! to (reduce-top n keyfn cmp conj! (transient to) coll))
+     (do    (reduce-top n keyfn cmp conj             to  coll)))))
 
 (defn top
   "Returns a sorted vector of the top `n` items from `coll` using `reduce-top`."

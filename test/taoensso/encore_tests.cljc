@@ -314,6 +314,17 @@
       (is (= (keys (enc/rename-keys {:a :z} m))
              (keys (assoc (dissoc m :a) :z 1)))))))
 
+(deftest _keep-meta
+  (let [m (with-meta (zipmap (range 16) (range 16)) {:m 1})  ; Large enough for transients
+        v (with-meta [] {:m 1})]
+    (is (every? #(= (meta %) {:m 1})
+          [(enc/map-vals    inc   m)
+           (enc/filter-keys even? m)
+           (enc/filter-vals even? m)
+           (enc/rename-keys {0 :a 1 :b} m)
+           (enc/repeatedly-into v 16 (fn [] 1))
+           (enc/top-into        v 16 (range 32))]))))
+
 #?(:cljs
    (deftest _oset-in
      (let [o (enc/oset-in nil [:a :b] 1)]
