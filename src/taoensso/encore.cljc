@@ -3074,7 +3074,7 @@
   {:tag #?(:clj 'String :cljs 'string)}
   [separator coll]
   (let [sep separator]
-    (if (str/blank? sep)
+    (if (or (nil? sep) (= sep ""))
       (str (reduce str-rf "" coll))
       (let [acc-ends-with-sep?_ (volatile! false)
             acc-empty?_         (volatile! true)]

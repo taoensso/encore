@@ -658,7 +658,8 @@
    (is (= (enc/str-join-once "/" [nil "foo" nil "bar" nil]) "foo/bar"))
    (is (= (enc/str-join-once "/" ["foo/" "" "/bar"]) "foo/bar"))
    (is (= (enc/str-join-once "::" ["foo::" "" "::bar"]) "foo::bar"))
-   (is (= (enc/str-join-once "::" ["foo::" "::bar"]) "foo::bar"))])
+   (is (= (enc/str-join-once "::" ["foo::" "::bar"]) "foo::bar"))
+   (is (= (enc/str-join-once " "  ["foo" "bar"])     "foo bar") "Whitespace separator")])
 
 #?(:clj
    (deftest _hex-strings
