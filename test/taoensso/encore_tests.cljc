@@ -327,6 +327,10 @@
 
 (deftest _subvec
   [(is (nil? (enc/subvec nil nil)))
+   (is (nil? (enc/subvec []  -1)))
+   (is (nil? (enc/substr ""  -1)))
+   (is (=    (enc/subvec [:a :b] :by-len  1 enc/max-long) [:b]) "No overflow")
+   (is (=    (enc/subvec [:a :b] :by-len -1 enc/max-long) [:b]) "No overflow")
    (is (=
          (vec (for [start (range -1 +3)
                     end   (range -1 +3)]

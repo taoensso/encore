@@ -1377,9 +1377,9 @@
     ([c start-idx]
      (when c
        (let [max-idx   (count c)
-             start-idx (long start-idx)]
-         (when            (< start-idx    max-idx)
-           (by-idx-fn c (max start-idx 0) max-idx)))))
+             start-idx (max (long start-idx) 0)]
+         (when       (< start-idx max-idx)
+           (by-idx-fn c start-idx max-idx)))))
 
     ([c start-idx end-idx]
      (when c
@@ -1397,7 +1397,7 @@
            :by-idx (subfn* c start end)
            :by-len
            (cond
-             :let [len (long end)]
+             :let [len (min (long end) max-end)] ; Clip to avoid overflow
              (<=   len 0) nil
 
              :let [start-idx (long start)]
@@ -1408,9 +1408,8 @@
                  (by-idx-fn c start-idx end-idx)))
 
              :else
-             (let [end-idx (min (+ start-idx len) max-end)]
-               (when       (< start-idx end-idx)
-                 (by-idx-fn c start-idx end-idx))))
+             (when (< start-idx max-end)
+               (by-idx-fn c start-idx (min (+ start-idx len) max-end))))
 
            (truss/unexpected-arg! kind
              {:param             'kind
