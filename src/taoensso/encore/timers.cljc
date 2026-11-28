@@ -143,8 +143,9 @@
           ITimers
           (timer-cancel   [_ id]
             (when (some? id)
-              (when-let [^TimerTask task (.remove by-id id)]
-                (cancel-task! task eager-cancel?))))
+              (locking pq ; Atomic unpublish + cancel
+                (when-let [^TimerTask task (.remove by-id id)]
+                  (cancel-task! task eager-cancel?)))))
           (timer-pending? [_ id]
             (if-let [^TimerTask task (when (some? id) (.get by-id id))]
               (let [^java.util.concurrent.atomic.AtomicBoolean done? (.-done? task)]
@@ -156,13 +157,12 @@
             (let [ab:done? (java.util.concurrent.atomic.AtomicBoolean. false)
                   task (TimerTask. (+ (now-msecs) (max 0 (long msecs))) id f ab:done?)]
 
-              (when (some? id)
-                (when-let [^TimerTask old-task (.put by-id id task)]
-                  (cancel-task! old-task eager-cancel?)))
-
               (locking pq
+                (when (some? id) ; Atomic publish + cancel
+                  (when-let [^TimerTask old-task (.put by-id id task)]
+                    (cancel-task! old-task eager-cancel?)))
+
                 (.offer pq task)
-                (when (and eager-cancel? (.get ab:done?)) (.remove pq task))
                 (when (identical? task (.peek pq)) (.notify pq))
                 (try
                   (start-runner! runner)
