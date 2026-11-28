@@ -5945,7 +5945,7 @@
             f* (fn [] (try {:okay (f)} (catch Throwable t {:error t})))
 
             async-replenish!
-            (let [a_ (agent nil)
+            (let [a_ (agent nil :error-mode :continue) ; Survive `fp` errors
                   fp
                   (if       (fn? fp-or-n-threads)
                     (do          fp-or-n-threads)
