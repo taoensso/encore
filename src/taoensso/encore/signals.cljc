@@ -703,6 +703,8 @@
                     ;; ((fn f1 [x])) will actually trigger (f1 nil), so it's best for
                     ;; handlers to always include both (0, 1) arities.
 
+                    ;; Nb also swallows arity errors thrown within a [] arity. Can't
+                    ;; reliably distinguish, e.g. (fn ([] (h)) ([x] (h x))) for unary h.
                     #?(:clj (catch clojure.lang.ArityException _ {:okay :stopped}))
                     (catch :all t
                       (when error-fn* (error-fn* nil t))
