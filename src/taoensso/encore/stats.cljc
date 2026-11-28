@@ -476,31 +476,32 @@
   (ssb-deref [this       ] (ssb-deref this true))
   (ssb-deref [this flush?] (or (and flush? (ssb-flush this)) (sstats_)))
   (ssb-clear [_]
-    #?(:clj (locking buf_ (reset! buf_ (buf-new)))
-       :cljs              (reset! buf_ (buf-new)))
+    (locking sstats_ ; Serialize with flushes
+      #?(:clj (locking buf_ (reset! buf_ (buf-new)))
+         :cljs              (reset! buf_ (buf-new)))
 
-    (reset! sstats_ nil)
-    (when-let [mc merge-counter] (mc :set 0))
-    nil)
+      (reset! sstats_ nil)
+      (when-let [mc merge-counter] (mc :set 0))
+      nil))
 
   (ssb-flush [this]
-    (let [[drained]
-          #?(:clj (locking buf_ (reset-vals! buf_ (buf-new nil)))
-             :cljs              (reset-vals! buf_ (buf-new nil)))]
+    (let [t0 (when merge-cb (enc/now-nano*))
+          sstats-merged
+          (locking sstats_ ; Serialize flushes (pushes unaffected)
+            (let [[drained]
+                  #?(:clj (locking buf_ (reset-vals! buf_ (buf-new nil)))
+                     :cljs              (reset-vals! buf_ (buf-new nil)))]
 
-      (if (== (buf-len drained) 0)
-        nil
-        (let [t0             (when merge-cb (enc/now-nano*))
-              _              (when-let [mc merge-counter] (mc))
-              sstats-drained (summary-stats drained)
+              (if (== (buf-len drained) 0)
+                nil
+                (let [_              (when-let [mc merge-counter] (mc))
+                      sstats-drained (summary-stats drained)]
+                  (sstats_ (fn [old] (summary-stats-merge old sstats-drained)))))))]
 
-              sstats-merged ; Only drainer will update, so should be no contention
-              (sstats_ (fn [old] (summary-stats-merge old sstats-drained)))]
+      (when (and merge-cb sstats-merged) ; Handy for profilers, etc.
+        (merge-cb this (- (enc/now-nano*) ^long t0))) ; Outside lock
 
-          (when merge-cb ; Handy for profilers, etc.
-            (merge-cb this (- (enc/now-nano*) ^long t0)))
-
-          sstats-merged))))
+      sstats-merged))
 
   (ssb-push [this n]
     #?(:clj (locking buf_ (buf-add (buf_) n))
