@@ -98,7 +98,6 @@
       [goog.events         :as gevents]
       [goog.net.XhrIo      :as gxhr]
       [goog.net.XhrIoPool  :as gxhr-pool]
-      [goog.Uri.QueryData  :as gquery-data]
       [goog.net.EventType]
       [goog.net.ErrorCode]
       [taoensso.truss :as truss :refer [ex-info]]))
@@ -6970,7 +6969,7 @@
         })))
 
 #?(:cljs (def ^:private default-xhr-pool_ (delay (goog.net.XhrIoPool.))))
-(declare merge-url-with-query-string)
+(declare merge-url-with-query-string format-query-string)
 #?(:cljs
    (def ^:private xhr-error-code->kw
      "{goog.net.ErrorCode error-keyword}"
@@ -7052,7 +7051,7 @@
                       {:content form-data})
 
                     :else
-                    {:content (str (gquery-data/createFromMap (clj->js params)))
+                    {:content (format-query-string params)
                      :content-type "application/x-www-form-urlencoded;charset=UTF-8"})
 
                   headers (map-keys #(str/lower-case (name %)) headers)
