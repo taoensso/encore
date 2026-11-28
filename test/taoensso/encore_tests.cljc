@@ -1297,6 +1297,8 @@
 
        [(is (= (enc/as-udt (str ref-udt)) ref-udt))
         (is (= (enc/format-inst ref-inst) ref-str))
+        #?(:clj  (is (= (enc/as-?inst (java.sql.Date. ref-udt)) ref-inst))
+           :cljs (is (= (enc/as-?inst js/NaN) nil) "Invalid date"))
         (vec
           (for [src [ref-str ref-udt ref-inst #?(:clj ref-dt)]
                 [ref xf]

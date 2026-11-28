@@ -2610,15 +2610,19 @@
   #?(:clj
      (cond
        (instance? java.time.Instant x) x
-       (instance? java.util.Date    x) (.toInstant ^java.util.Date x)
+       (instance? java.util.Date    x)
+       (try
+         (.toInstant ^java.util.Date x)
+         (catch UnsupportedOperationException _ ; `java.sql.Date`, etc.
+           (java.time.Instant/ofEpochMilli (.getTime ^java.util.Date x))))
+
        (int?                        x) (java.time.Instant/ofEpochMilli x)
        (string?                     x) (truss/catching (java.time.Instant/parse ^String x)))
 
      :cljs
      (cond
-       (instance? js/Date x) x
-       (number?           x) (js/Date. x)
-       (string?           x)
+       (instance? js/Date x) (when-not (js/isNaN x) x)
+       (or (number? x) (string? x))
        (let [x (js/Date. x)]
          (when-not (js/isNaN x)
            x)))))
@@ -2653,8 +2657,8 @@
 
      :cljs
      (cond
-       (instance? js/Date x) (.getTime x)
-       (number?           x) x
+       (instance? js/Date x) (recur (.getTime x))
+       (finite-num?       x) x
        (string?           x)
        (or
          (parse-js-int x)
