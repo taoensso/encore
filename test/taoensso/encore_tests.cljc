@@ -2802,6 +2802,7 @@
       (is (= (sigs/format-id "foo.bar" :foo.bar/qux) "::qux"))
       (is (= (sigs/format-id "foo.baz" :foo.bar/qux) ":foo.bar/qux"))
       (is (= (sigs/format-id nil       :foo.bar/qux) ":foo.bar/qux"))
+      (is (= (sigs/format-id nil       :qux)         ":qux"))
 
       (is (= nil       (sigs/format-callsite nil  nil)     (sigs/format-callsite nil)))
       (is (= "ns"      (sigs/format-callsite "ns" [nil 0]) (sigs/format-callsite {:ns "ns", :column 0})))

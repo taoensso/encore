@@ -1741,7 +1741,7 @@ improve these docs!"
   (enc/fmemoize
     (fn [ns x]
       (if (keyword? x)
-        (if (= (namespace x) ns)
+        (if (and ns (= (namespace x) ns))
           (str "::" (name x))
           (str            x))
         (str x)))))
