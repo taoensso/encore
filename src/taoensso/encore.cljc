@@ -516,8 +516,9 @@
                      (let [ns (namespace s)
                            v  (name      s)
                            m  (meta      s)]
-                       `(do (in-ns  '~(symbol ns))
-                            (declare ~(with-meta (symbol v) m))))) syms)
+                       `(do (in-ns '~(symbol ns))
+                            (when-not (some-> (find-var '~(symbol ns v)) bound?) ; Don't clobber
+                              (declare ~(with-meta (symbol v) m)))))) syms)
             (in-ns '~(symbol original-ns))))))
 
 #?(:clj

@@ -65,6 +65,7 @@
 
   #?(:clj  (defmacro            ^:private test-macro [x] `~x))
   #?(:clj  (enc/defalias test-macro-alias test-macro))
+  #?(:clj  (enc/declare-remote taoensso.encore-tests/test-macro))
 
   #?(:clj  (def ^{:doc "doc.link1" :bar "bar.link1"} test-link-src "val.link1"))
   #?(:clj  (enc/defalias ^{:foo "foo.link"} test-link-alias test-link-src))
@@ -86,6 +87,8 @@
    (is (truss/submap? (meta #'test-fn-alias-3) {:doc "doc3" :foo "foo2"}))
    (is (truss/submap? (meta #'test-fn-alias-4) {:doc "doc4"}))
    (is (truss/submap? (meta #'test-fn-alias-5) {:doc "doc5"}))
+
+   #?(:clj (is (:macro (meta #'test-macro)) "`declare-remote` retains existing var"))
 
    #?(:clj
       (do
