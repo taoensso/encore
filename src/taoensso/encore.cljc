@@ -618,11 +618,12 @@
           (let [t (Thread/currentThread)]
             (future
               (.join t 100)
-              (alter-meta! dst-var
-                (fn [m]
-                  (core/merge (apply dissoc m alias-keys) ; Retain :name, :ns, etc.
-                    (select-keys (meta src-var) alias-keys)
-                    dst-attrs))))))))))
+              ;; Read src meta outside dst lock, else can deadlock with src root change
+              (let [src-attrs (select-keys (meta src-var) alias-keys)]
+                (alter-meta! dst-var
+                  (fn [m]
+                    (core/merge (apply dissoc m alias-keys) ; Retain :name, :ns, etc.
+                      src-attrs dst-attrs)))))))))))
 
 #?(:clj
    (defmacro defalias

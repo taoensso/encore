@@ -76,6 +76,9 @@
   #?(:clj  (def test-alias-key-set #{:doc :bar}))
   #?(:clj  (enc/defalias test-link-alias-var-keys test-link-src {:alias/keys test-alias-key-set}))
 
+  #?(:clj  (def          test-lock-src "val.lock"))
+  #?(:clj  (enc/defalias test-lock-alias test-lock-src))
+
   #?(:clj  (def ^:dynamic *test-dynamic-src* "val.dynamic"))
   #?(:clj  (enc/defalias ^:dynamic *test-dynamic-alias* *test-dynamic-src*)))
 
@@ -112,6 +115,14 @@
    #?(:cljs (is (= var-cljs-alias                            "val.cljs")))
    #?(:cljs (is (truss/submap? (meta #'var-cljs)       {:doc "doc.cljs"})))
    #?(:cljs (is (truss/submap? (meta #'var-cljs-alias) {:doc "doc.cljs" :foo "foo.cljs"})))])
+
+#?(:clj
+   (deftest _defalias-deadlock
+     (locking #'test-lock-src ; As held during a source root change
+       (alter-var-root #'test-lock-src identity) ; Starts alias meta sync
+       (Thread/sleep 300)                        ; Meta sync now waiting for source
+       (is (= :free (deref (future (meta #'test-lock-alias) :free) 500 :held))
+         "Alias meta sync doesn't hold alias lock while waiting for source"))))
 
 (defprotocol        IMyProtocol (my-protocol-fn [_]))
 (defprotocol   IMyOtherProtocol (my-other-protocol-fn [_]))
