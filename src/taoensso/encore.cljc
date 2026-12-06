@@ -3733,7 +3733,7 @@
 (defn rand-id-fn
   "Returns a (fn rand-id []) that returns random id strings.
   Options include:
-    `:chars`         - ∈ #{<string> :nanoid :alphanumeric :no-look-alikes ...}
+    `:chars`         - ∈ #{<string> :nanoid :alphanumeric :nanoid-readable ...}
     `:len`           - Length of id strings to generate
     `:rand-bytes-fn` - Optional (fn [size]) to return random byte array of given size
 
