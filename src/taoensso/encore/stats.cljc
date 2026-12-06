@@ -463,7 +463,7 @@
   Object
   (toString [x]
     (enc/str-impl x "taoensso.encore.stats.SummaryStatsBuffered"
-      {:n       (get (sstats_) :n 0)
+      {:n       (if-let [^SummaryStats ss (sstats_)] (.-nx ss) 0)
        :pending (buf-len (buf_))
        :merged  (if-let [mc merge-counter] @mc 0)}))
 
