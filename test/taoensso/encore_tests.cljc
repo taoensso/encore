@@ -2015,6 +2015,12 @@
                 (is (=         n3 4))
                 (is (bytes/ba= x3 (bytes/as-ba [1 2 3])))])))])
 
+      (testing "read-dynamic-?ba* byte count"
+        (doseq [len [0 253 256 65536]]
+          (let [ba (bytes/with-out [out] 16 (bytes/write-dynamic-ba out (byte-array len)))
+                in (java.io.DataInputStream. (proxy [java.io.ByteArrayInputStream] [ba] (available [] 0)))]
+            (is (= (second (bytes/read-dynamic-?ba* in)) (alength ba))))))
+
       (testing "skip-dynamic-ba"
         (doseq [no-skip? [false true], payload [[] [10 20]]]
           (let [ba (bytes/with-out [out] 16

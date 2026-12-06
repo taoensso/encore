@@ -337,16 +337,17 @@
       (truss/ex-info! "Dynamic unsigned int exceeds max"
         {:value n, :max range-uint}))))
 
+(defn- read-dynamic-uint-tail ^long [^DataInput in ^long b1]
+  (case b1
+    127 (to-uint   (.readInt   in)) ; 1+4=5 bytes for [0,4294967295]
+    126 (to-ushort (.readShort in)) ; 1+2=3 bytes for [0,65535]
+    125 (to-ubyte  (.readByte  in)) ; 1+1=2 bytes for [0,255]
+    (do (to-ubyte              b1)) ; 1     byte  for [0,252]
+    ))
+
 (defn read-dynamic-uint
   "Reads 1-5 bytes from `in`, and returns unsigned int."
-  ^long [^DataInput in]
-  (let [b1 (.readByte in)]
-    (case b1
-      127 (to-uint   (.readInt   in)) ; 1+4=5 bytes for [0,4294967295]
-      126 (to-ushort (.readShort in)) ; 1+2=3 bytes for [0,65535]
-      125 (to-ubyte  (.readByte  in)) ; 1+1=2 bytes for [0,255]
-      (do (to-ubyte              b1)) ; 1     byte  for [0,252]
-      )))
+  ^long [^DataInput in] (read-dynamic-uint-tail in (.readByte in)))
 
 (defn write-dynamic-ba
   "Writes possible byte[] `?ba` to `out` as 1-5 bytes.
@@ -381,9 +382,10 @@
 
 (defn read-dynamic-ba ^bytes [^DataInput in] (read-ba    in (read-dynamic-uint in)))
 (defn read-dynamic-?ba       [^DataInput in] (read-?ba   in (read-dynamic-uint in)))
-(defn read-dynamic-?ba*      [^DataInputStream in]
-  (let [n0 (.available in)]
-    [(read-dynamic-?ba in) (- n0 (.available in))]))
+(defn read-dynamic-?ba*      [^DataInput in]
+  (let [b1  (.readByte in)
+        len (read-dynamic-uint-tail in b1)]
+    [(read-?ba in len) (+ len (case b1 127 5, 126 3, 125 2, 1))]))
 
 (defn write-dynamic-str   ^long [^DataOutput out ?s] (write-dynamic-ba out (?str->?utf8-ba ?s)))
 (defn  read-dynamic-str ^String [^DataInput  in]     (utf8-ba->str   (read-dynamic-ba  in)))
