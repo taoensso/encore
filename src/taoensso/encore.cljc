@@ -6815,17 +6815,23 @@
   (tf-cancelled? [_] "Returns true iff the timeout is cancelled.")
   (tf-cancel!    [_] "Returns true iff the timeout was successfully cancelled (i.e. was previously pending)."))
 
+(deftype ^:private TimeoutPending [f])
 (deftype ^:private TimeoutResult [^boolean error? value])
 (def ^:private timeout-running (new-object))
 
 (defn- timeout-pending-state? [state]
   (or
-    (identical-kw? state :timeout/pending)
+    (instance? TimeoutPending state)
     (identical?    state timeout-running)))
+
+(defn- claim-timeout! [result__ new-state]
+  (let [pending @result__]
+    (when (and (instance? TimeoutPending pending) (-cas!? result__ pending new-state))
+      pending)))
 
 (defn- timeout-public-result [state]
   (cond
-    (identical? state timeout-running) :timeout/pending
+    (timeout-pending-state? state) :timeout/pending
     (instance?    TimeoutResult state)
     (let [result ^TimeoutResult state]
       (if      (.-error? result)
@@ -6857,7 +6863,7 @@
      (tf-pending?   [_]      (timeout-pending-state? @result__))
      (tf-cancelled? [_]      (identical-kw? @result__ :timeout/cancelled))
      (tf-cancel!    [_]
-       (if (-cas!? result__ :timeout/pending :timeout/cancelled)
+       (if (claim-timeout! result__ :timeout/cancelled)
          (do (when timeout-id (js/clearTimeout timeout-id)) true) ; Release fn, allow Node to exit, etc.
          false))
 
@@ -6874,7 +6880,7 @@
      (tf-pending?   [_]      (timeout-pending-state? (result__)))
      (tf-cancelled? [_]      (identical-kw? (result__) :timeout/cancelled))
      (tf-cancel!    [_]
-       (if (-cas!? result__ :timeout/pending :timeout/cancelled)
+       (if (claim-timeout! result__ :timeout/cancelled)
          (do (.countDown latch) true)
          false))
 
@@ -6917,13 +6923,13 @@
   ([impl_ msecs f]
    (let [msecs (long msecs)
          udt   (+ (now-udt) msecs) ; Approx instant to run
-         result__ (latom :timeout/pending)
+         result__ (latom (TimeoutPending. f))
          #?@(:clj [latch (CountDownLatch. 1)])
          cas-f
          (fn []
-           (when (-cas!? result__ :timeout/pending timeout-running)
+           (when-let [^TimeoutPending pending (claim-timeout! result__ timeout-running)]
              (truss/try*
-               (reset! result__ (TimeoutResult. false (f)))
+               (reset! result__ (TimeoutResult. false ((.-f pending))))
                (catch :all t
                  (reset! result__ (TimeoutResult. true t)))
                (finally
