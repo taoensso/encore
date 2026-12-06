@@ -3295,13 +3295,22 @@
                     (str "\\" token))))
               "$"))))
 
+      re-match-fn
+      (fn [re]
+        #?(:clj (fn [s] (core/some? (re-find re s))) ; Match may be ""
+           :cljs
+           (if (or (.-global re) (.-sticky re))
+             (let [re (js/RegExp. re)]
+               (fn [s] (set! (.-lastIndex re) 0) (.test re s)))
+             (fn [s] (.test re s)))))
+
       compile->match-fn
       (fn compile->match-fn
         [spec cache?]
         (cond
           (#{:any "*"}     spec) always
           (#{:none #{} []} spec) never
-          (re-pattern?     spec) (fn match? [in] (core/some? (re-find spec (input-str! in)))) ; Match may be ""
+          (re-pattern?     spec) (let [match? (re-match-fn spec)] (fn [in] (match? (input-str! in))))
           (ns?             spec) (recur (str spec) cache?)
 
           :if-let [str-spec (as-?qname spec)]
@@ -3331,7 +3340,8 @@
                   fx-match (not-empty fixed-strs) ; #{"foo" "bar"}, etc.
                   re-match
                   (when-let [re-patterns (not-empty re-patterns)] ; ["foo.*", "bar.*"], etc.
-                    (let [f (fn match? [in-str] (rsome #(core/some? (re-find % in-str)) re-patterns))]
+                    (let [preds (mapv re-match-fn re-patterns)
+                          f (fn match? [in-str] (rsome #(% in-str) preds))]
                       (if cache? (fmemoize f) f)))]
 
               (cond!

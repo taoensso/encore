@@ -1558,6 +1558,12 @@
       (is (true?  (nf :bar)))
       (is (false? (nf "foo")))])
 
+   #?(:cljs
+      (let [re (js/RegExp. "foo" "gy")]
+        (doseq [spec [re [re "bar"]]]
+          (let [nf (enc/name-filter spec)]
+            (is (= [true true false] (mapv nf ["foo" "foo" "xfoo"])))))))
+
    (is (true? ((enc/name-filter #{#"^foo$" "bar"}) "foo")))
    (is (true? ((enc/name-filter   #"^(?!foo)")       "bar")) "Zero-width regex match")
    (is (true? ((enc/name-filter #{#"^(?!foo)" "baz"}) "bar")) "Zero-width regex match")
