@@ -645,6 +645,10 @@
 
 (deftest _utf8-byte-strings (let [s enc/a-utf8-str] (is (= s (-> s enc/str->utf8-ba enc/utf8-ba->str)))))
 
+#?(:cljs
+   (deftest _rand-bytes
+     (is (= 65537 (.-length (enc/rand-bytes true 65537))))))
+
 (deftest _rand-id-fn
   [(is (re-matches #"[0-9A-Za-z_-]{21}" ((enc/rand-id-fn {}))))
    (is (re-matches #"[abc]{8}" ((enc/rand-id-fn {:chars "abc" :len 8}))))])

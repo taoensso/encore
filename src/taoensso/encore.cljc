@@ -3718,7 +3718,13 @@
      :cljs
      (let [ba (js/Uint8Array. size)]
        (if-let [crypto (and prefer-secure? js-?crypto)]
-         (.getRandomValues crypto ba)
+         (if (<= size 65536)
+           (.getRandomValues crypto ba)
+           (loop [offset 0] ; Web Crypto limits each request to 65536 bytes
+             (when (< offset size)
+               (let [end (+ offset 65536)]
+                 (.getRandomValues crypto (.subarray ba offset end))
+                 (recur end)))))
          (dotimes [i size] (aset ba i (Math/floor (* 256 (js/Math.random))))))
        ba)))
 
