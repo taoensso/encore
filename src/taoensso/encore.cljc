@@ -6286,17 +6286,22 @@
        - Continue to deliver stale value until cache is updated."
      [f1]
      (let [cache_ (latom nil) ; ?[promise udt]
-           cache-update-pending?_ (latom false)]
+           cache-update-pending?_ (latom false)
+           failed (Object.)
+           read-cached
+           (fn [p timeout-msecs fallback-val]
+             (let [v (deref-safely p timeout-msecs fallback-val)]
+               (if (identical? v failed) (force fallback-val) v)))]
 
        (fn [cache-msecs timeout-msecs timeout-val]
          (loop [force-use-cache? false]
 
            (if (or force-use-cache? (cache-update-pending?_))
-             (let [[p] (cache_)] (deref-safely p timeout-msecs timeout-val))
+             (let [[p] (cache_)] (read-cached p timeout-msecs timeout-val))
              (let [t1 (System/currentTimeMillis)]
                (if-let [[p ^long t0] (cache_)]
                  (if (< (- t1 t0) (long cache-msecs)) ; Have fresh cache
-                   (deref-safely p timeout-msecs timeout-val)
+                   (read-cached p timeout-msecs timeout-val)
                    (do
                      ;; Ensure exactly 1 async thread is updating cache
                      (when (compare-and-set! cache-update-pending?_ false true)
@@ -6311,7 +6316,7 @@
                  (let [p (promise)]
                    (when (compare-and-set! cache_ nil [p t1]) ; First call
                      ;; Init cache with pending init value
-                     (threaded :user (p (f1 timeout-val))))
+                     (threaded :user (p (f1 failed))))
                    (recur true))))))))))
 
 #?(:clj

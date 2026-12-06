@@ -1275,6 +1275,9 @@
 
 #?(:clj
    (deftest _refreshing-caching
+     (let [rc (enc/refreshing-cache identity)]
+       (is (= :a (rc 60000 1000 :a)))
+       (is (= :b (rc 60000 1000 (delay :b)))))
      (let [v_ (volatile! nil)
            rc (#'enc/refreshing-cache (fn [_] (Thread/sleep 1000) "done"))
            t  (enc/threaded :daemon (vreset! v_ (rc 0 100 "timeout")))]
