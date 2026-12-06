@@ -3020,7 +3020,7 @@
 (comment (qb 1e6 (norm-str "foo"))) ; 48.52
 
 (defn str-replace
-  "Like `str/replace` but provides consistent Clj/s behaviour.
+  "Like `str/replace` with Clj/s workarounds. Regex replacement strings use platform syntax.
 
   Workaround for <http://dev.clojure.org/jira/browse/CLJS-794>,
                  <http://dev.clojure.org/jira/browse/CLJS-911>.
