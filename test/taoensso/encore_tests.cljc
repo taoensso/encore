@@ -1241,6 +1241,28 @@
            (.shutdownNow executor))))))
 
 #?(:clj
+   (deftest _future-pool-cancel
+     (let [pool (enc/future-pool 2)
+           executor (java.util.concurrent.Executors/newSingleThreadExecutor)
+           prev-executor clojure.lang.Agent/soloExecutor
+           started (promise), finish (promise), queued-ran? (atom false)]
+       (try
+         (set-agent-send-off-executor! executor)
+         (let [running (pool (fn [] (deliver started true) @finish))
+               queued  (pool (fn [] (reset! queued-ran? true)))]
+           (is (= true (deref started 1000 ::timeout)))
+           (is (future-cancel queued))
+           (is (.cancel ^java.util.concurrent.Future running false))
+           (is (= ::busy (pool 0 ::busy))) ; Running task still holds its permit
+           (deliver finish true)
+           (is (= true (pool 1000 ::timeout)))
+           (is (false? @queued-ran?)))
+         (finally
+           (set-agent-send-off-executor! prev-executor)
+           (deliver finish true)
+           (.shutdownNow executor))))))
+
+#?(:clj
    (deftest _java-version
      [(is (= 2  (enc/java-version "1.2")))
       (is (= 6  (enc/java-version "1.6.0_23")))

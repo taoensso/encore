@@ -5840,6 +5840,31 @@
     (do @bd_)))
 
 #?(:clj
+   (defn- submit-future [executor-service f on-cancel]
+     (let [f   (rebinding-fn (f))
+           fut (.submit ^java.util.concurrent.ExecutorService executor-service
+                 ^Callable f)]
+
+       (reify
+         clojure.lang.IPending (isRealized [_] (.isDone fut))
+         clojure.lang.IDeref   (deref      [_] (.get    fut))
+         clojure.lang.IBlockingDeref
+         (deref [_ timeout-msecs timeout-val]
+           (try
+             (.get fut timeout-msecs java.util.concurrent.TimeUnit/MILLISECONDS)
+             (catch java.util.concurrent.TimeoutException _ timeout-val)))
+
+         java.util.concurrent.Future
+         (isDone      [_             ] (.isDone      fut))
+         (isCancelled [_             ] (.isCancelled fut))
+         (get         [_             ] (.get         fut))
+         (get         [_ timeout unit] (.get         fut timeout unit))
+         (cancel [_ interrupt?]
+           (let [cancelled? (.cancel fut interrupt?)]
+             (when (and cancelled? on-cancel) (on-cancel))
+             cancelled?))))))
+
+#?(:clj
    (defn future-call*
      "Experimental, subject to change without notice!
      Like `future-call` but supports use of given custom
@@ -5850,26 +5875,7 @@
 
      See also `future`, `virtual-executor`, `pool-executor`."
      ([                 f] (future-call* (deref! default-executor_) f))
-     ([executor-service f]
-      (let [f   (rebinding-fn (f))
-            fut (.submit ^java.util.concurrent.ExecutorService executor-service
-                  ^Callable f)]
-
-        (reify
-          clojure.lang.IPending (isRealized [_] (.isDone fut))
-          clojure.lang.IDeref   (deref      [_] (.get    fut))
-          clojure.lang.IBlockingDeref
-          (deref [_ timeout-msecs timeout-val]
-            (try
-              (.get fut timeout-msecs java.util.concurrent.TimeUnit/MILLISECONDS)
-              (catch java.util.concurrent.TimeoutException _ timeout-val)))
-
-          java.util.concurrent.Future
-          (isDone      [_             ] (.isDone      fut))
-          (isCancelled [_             ] (.isCancelled fut))
-          (get         [_             ] (.get         fut))
-          (get         [_ timeout unit] (.get         fut timeout unit))
-          (cancel      [_ interrupt?  ] (.cancel      fut interrupt?)))))))
+     ([executor-service f] (submit-future executor-service f nil))))
 
 #?(:clj
    (defmacro future*
@@ -5909,7 +5915,13 @@
            (fn [f]
              (if (fn? f)
                (try
-                 (future (try (f) (finally (.release s))))
+                 (let [claimed? (java.util.concurrent.atomic.AtomicBoolean.)]
+                   (submit-future clojure.lang.Agent/soloExecutor
+                     (fn []
+                       (when (.compareAndSet claimed? false true)
+                         (try (f) (finally (.release s)))))
+                     (fn [] ; Cancelled before the body claimed its permit
+                       (when (.compareAndSet claimed? false true) (.release s)))))
                  (catch Throwable t (.release s) (throw t))) ; Rejected by executor, etc.
                (do
                  (.release s)
