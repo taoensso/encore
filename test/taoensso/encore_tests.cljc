@@ -2241,6 +2241,10 @@
    (is (enc/submap? @(stats/summary-stats [1  ]) {:sum 1,   :min 1,   :max 1,   :p99 1}))
    (is (enc/submap? @(stats/summary-stats [1.0]) {:sum 1.0, :min 1.0, :max 1.0, :p99 1.0}))
 
+   #?(:clj
+      (doseq [nums [[1/4 3/4] [0.25M 0.75M]]]
+        (is (enc/submap? @(stats/summary-stats nums) {:sum 1.0 :min 0.25 :max 0.75}))))
+
    (let [ss (stats/summary-stats [1 2 3])]
      [(is (= @ss @(stats/summary-stats  ss)) "(summary-stats <ss>)")
       (is (= @ss @(stats/summary-stats @ss)) "(summary-stats <map>)")])

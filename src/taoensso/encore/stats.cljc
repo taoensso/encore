@@ -145,8 +145,9 @@
      (sorted-longs?   nums) nums
      (sorted-doubles? nums) nums
      #?@(:clj [(longs? nums) (sorted-longs allow-mutation? nums)]) ; Skip scan
-     (enc/rsome enc/float? nums) (sorted-doubles allow-mutation? nums) ; Any float
-     :else                       (sorted-longs   allow-mutation? nums))))
+     (enc/rsome #?(:clj #(or (enc/float? %) (ratio? %) (decimal? %)) :cljs enc/float?) nums)
+     (sorted-doubles allow-mutation? nums)
+     :else (sorted-longs allow-mutation? nums))))
 
 (comment (sorted-nums [1.0 2]))
 
