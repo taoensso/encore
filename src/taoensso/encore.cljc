@@ -6520,7 +6520,7 @@
                                 {:edn edn, :source source, :platform platform} t)))]
 
                       (if-not (and (symbol? x) (get opts :eval-sym? (= platform :clj)))
-                        [source x]
+                        [source (if (and (= :cljs (get opts :platform*)) (coll? x)) (list 'quote x) x)]
                         (if-let [sym (resolve-sym nil x true)]
                           [source (eval sym)] ; Eval sym at runtime
                           (truss/ex-info! (str "[encore/get-env] Failed to resolve symbol: " x)
@@ -6557,7 +6557,7 @@
          `<.platform>` -> \".clj\", \".cljs\", or nil
 
        Clj/s: if resulting value is a single symbol, it will be evaluated.
-       Cljs:     resulting value will be embedded in code during macro expansion!
+       Cljs: parsed EDN collections are embedded as data during macro expansion.
 
        Options:
          `:as`      - Parse encountered value as given type ∈ #{:str :bool :edn}  (default `:str`).

@@ -1151,7 +1151,9 @@
              #?(:cljs [[:prop "a.cljs"] [:env "A_CLJS"] [:res "a.cljs"] [:prop "a.default"] [:env "A_DEFAULT"] [:res "a.default"]])}))
      "Can also use platform-specific ids")
 
-   #_(do   (is (= ((enc/get-env {:as :edn, :debug/match [:debug/source "(fn [x] (* (long x) (long x)))"]}) 5) 25) "Will eval inline fn"))
+   (is (= '{:sequence (1 2) :handler app/handler}
+         (:value (enc/get-env {:as :edn, :return :map, :debug/match [:debug/source "{:sequence (1 2) :handler app/handler}"]})))
+     "Parsed EDN collections are data")
    (do     (is (= ((enc/get-env {:as :edn, :debug/match [:debug/source "taoensso.encore-tests/var-fn"]})   5) 25) "Will eval symbol"))
    (do     (is (=  (enc/get-env {:as :edn, :debug/match [:debug/source "taoensso.encore-tests/var-cljc"]}) #?(:clj "val.cljc.clj", :cljs "val.cljc.cljs"))))
    #?(:clj (is (=  (enc/get-env {:as :edn, :debug/match [:debug/source "taoensso.encore-tests.unrequired-ns/var-cljc"]}) "foreign.val.cljc.clj") "Auto require"))
