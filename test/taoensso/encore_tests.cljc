@@ -2116,6 +2116,8 @@
             [(enc/pr-edn "s")
              (enc/pr-edn ["s" "s" {:k1 "s" :k2 ["s" 8 8 nil]}])])))
 
+   #?(:clj (is (= [{:k 1}] (enc/read-edn (binding [*print-dup* true] (enc/pr-edn [{:k 1}]))))))
+
    (is (= (enc/read-edn (enc/pr-edn "a\"b\\c")) "a\"b\\c") "String escaping")])
 
 #?(:cljs

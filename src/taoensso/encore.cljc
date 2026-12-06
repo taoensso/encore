@@ -3443,8 +3443,10 @@
      :clj
      (if allow-readably?
        (let [w (java.io.StringWriter.)]
-         (if (and allow-dup? *print-dup*)
-           (print-dup    x w)
+         (if *print-dup*
+           (if allow-dup?
+             (print-dup x w)
+             (core/binding [*print-dup* false] (print-method x w)))
            (print-method x w))
          (when add-newline? (.write w newline))
          (.toString w))
