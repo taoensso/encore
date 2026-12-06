@@ -354,7 +354,9 @@
        (is (identical? o (enc/oset-in o [:a :b] 2)))
        (is (= (js->clj o) {"a" {"b" 2}}))
        (enc/oset-in o [:a] 3)
-       (is (= (js->clj o) {"a" 3})))))
+       (is (= (js->clj o) {"a" 3}))
+       (is (= :missing (enc/oget-in o [:a :b] :missing))))
+     (is (= "Ada" (enc/oget-in (enc/oset-in #js {:user nil} [:user :name] "Ada") [:user :name])))))
 
 ;;;; Sub fns
 

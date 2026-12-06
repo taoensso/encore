@@ -1482,27 +1482,26 @@
      [o k v] (gobj/set (if (nil? o) (js-obj) o) (name k) v)))
 
 #?(:cljs
-   (let [sentinel (js-obj)]
-     (defn oset-in
-       "Experimental, subject to change without notice.
-       Like `assoc-in` for JS objects."
-       [o ks v]
-       (let [o (if (nil? o) (js-obj) o)]
-         (if-let [ks (seq ks)]
-           (loop [o-next o, ks-next ks]
-             (let [k1 (name (first ks-next))]
-               (if-let [ks-next (next ks-next)]
-                 (let [child (gobj/get o-next k1 sentinel)
-                       child
-                       (if (identical? child sentinel)
-                         (let [child (js-obj)]
-                           (gobj/set o-next k1 child)
-                           child)
-                         child)]
-                   (recur child ks-next))
-                 (do (gobj/set o-next k1 v) o))))
-           ;; Resolve nil => [nil] ambiguity in `assoc-in`
-           o)))))
+   (defn oset-in
+     "Experimental, subject to change without notice.
+     Like `assoc-in` for JS objects."
+     [o ks v]
+     (let [o (if (nil? o) (js-obj) o)]
+       (if-let [ks (seq ks)]
+         (loop [o-next o, ks-next ks]
+           (let [k1 (name (first ks-next))]
+             (if-let [ks-next (next ks-next)]
+               (let [child (gobj/get o-next k1)
+                     child
+                     (if (nil? child)
+                       (let [child (js-obj)]
+                         (gobj/set o-next k1 child)
+                         child)
+                       child)]
+                 (recur child ks-next))
+               (do (gobj/set o-next k1 v) o))))
+         ;; Resolve nil => [nil] ambiguity in `assoc-in`
+         o))))
 
 #?(:cljs
    (defn oget "Like `get` for JS objects."
@@ -1520,7 +1519,7 @@
         (if o
           (loop [o o, ks (seq ks)]
             (if ks
-              (let [o (gobj/get o (name (first ks)) sentinel)]
+              (let [o (if (goog/isObject o) (gobj/get o (name (first ks)) sentinel) sentinel)]
                 (if (identical? o sentinel)
                   not-found
                   (recur o (next ks))))
