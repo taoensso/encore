@@ -348,6 +348,10 @@
   (is (= (meta (enc/into-all ^:m []       [1] [2])) {:m true}) "Keeps metadata"))
 
 #?(:cljs
+   (deftest _oset
+     (is (= (js->clj (-> nil (enc/oset :a 1) (enc/oset :b 2))) {"a" 1, "b" 2}))))
+
+#?(:cljs
    (deftest _oset-in
      (let [o (enc/oset-in nil [:a :b] 1)]
        (is (= (js->clj o) {"a" {"b" 1}}))

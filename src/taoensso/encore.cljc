@@ -1483,7 +1483,7 @@
 
 #?(:cljs
    (defn oset "Like `assoc` for JS objects."
-     [o k v] (gobj/set (if (nil? o) (js-obj) o) (name k) v)))
+     [o k v] (let [o (if (nil? o) (js-obj) o)] (gobj/set o (name k) v) o)))
 
 #?(:cljs
    (defn oset-in
