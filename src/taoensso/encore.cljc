@@ -1036,9 +1036,13 @@
            (re-find regex s))))))
 
   (declare norm-str)
-  (defn as-?nemail
-    ([        ?s] (when-let [email (as-?email         ?s)] (str/lower-case (norm-str email))))
-    ([max-len ?s] (when-let [email (as-?email max-len ?s)] (str/lower-case (norm-str email)))))
+  (let [normalize (fn [email]
+                    (when email
+                      #?(:clj  (.toLowerCase ^String (norm-str email) java.util.Locale/ROOT)
+                         :cljs (str/lower-case       (norm-str email)))))]
+    (defn as-?nemail
+      ([        ?s] (normalize (as-?email         ?s)))
+      ([max-len ?s] (normalize (as-?email max-len ?s)))))
 
   (comment
     (do  (as-?nemail 11 "FOO@bar.com"))
