@@ -71,8 +71,8 @@
 
 ;;;; Basics
 
-(defn n-bytes->n-bits ^long [n-bytes] (*    (int n-bytes) 8))
-(defn n-bits->n-bytes ^long [n-bits]  (quot (int n-bits)  8))
+(defn n-bytes->n-bits ^long [n-bytes] (*    (long n-bytes) 8))
+(defn n-bits->n-bytes ^long [n-bits]  (quot (long n-bits)  8))
 
 (enc/defaliases
   enc/bytes-class

@@ -1916,7 +1916,8 @@
          (is (false? (bytes/?ba= (byte-array [1]) (byte-array [2]))))])
 
       (testing "ba-lengths"
-        [(is (=  (vec (bytes/ba->len    5 (bytes/as-ba [1 2 3]))) [1 2 3 0 0]))
+        [(is (= 268435456 (-> 268435456 bytes/n-bytes->n-bits bytes/n-bits->n-bytes)))
+         (is (=  (vec (bytes/ba->len    5 (bytes/as-ba [1 2 3]))) [1 2 3 0 0]))
          (is (-> (vec (bytes/ba->sublen 5 (bytes/as-ba [1 2 3]))) truss/throws?))])
 
       (testing "ba-join" (is (= (vec (bytes/ba-join nil (bytes/as-ba [0]) (bytes/as-ba [1 2]) nil (bytes/as-ba [3 4 5]) nil nil (bytes/as-ba [6]))) [0 1 2 3 4 5 6])))
